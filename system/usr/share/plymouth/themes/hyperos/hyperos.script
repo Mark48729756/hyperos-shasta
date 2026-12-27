@@ -1,0 +1,69 @@
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+sw = Window.GetWidth();
+sh = Window.GetHeight();
+
+# логотип по центру (20% высоты экрана)
+logo.img = Image("logo.png");
+logo.h = sh * 0.20;
+logo.k = logo.h / logo.img.GetHeight();
+logo.scaled = logo.img.Scale(logo.img.GetWidth() * logo.k, logo.h);
+logo.sprite = Sprite(logo.scaled);
+logo.sprite.SetX(sw / 2 - logo.scaled.GetWidth() / 2);
+logo.sprite.SetY(sh * 0.42 - logo.h / 2);
+logo.sprite.SetOpacity(0);
+anim.t = 0;
+
+# прогресс-бар под логотипом
+bar.w = Math.Max(sw * 0.10, 160);
+bar.h = 5;
+bar.x = sw / 2 - bar.w / 2;
+bar.y = sh * 0.42 + logo.h / 2 + sh * 0.07;
+track.img = Image("track.png").Scale(bar.w, bar.h);
+track.sprite = Sprite(track.img);
+track.sprite.SetPosition(bar.x, bar.y, 1);
+fill.base = Image("fill.png");
+fill.sprite = Sprite();
+fill.sprite.SetPosition(bar.x, bar.y, 2);
+bar.target = 0;
+bar.cur = 0;
+
+fun progress_cb(time, progress) {
+    bar.target = progress;
+}
+Plymouth.SetBootProgressFunction(progress_cb);
+
+fun refresh_cb() {
+    # анимация: логотип плавно проявляется и потом «дышит»; полоска догоняет прогресс мягко
+    anim.t = anim.t + 1;
+    fade = Math.Min(anim.t / 45, 1);
+    logo.sprite.SetOpacity(fade * (0.86 + 0.14 * Math.Sin(anim.t / 20)));
+    bar.cur = bar.cur + (bar.target - bar.cur) * 0.08;
+    w = Math.Int(bar.w * bar.cur);
+    if (w < 2) w = 2;
+    fill.sprite.SetImage(fill.base.Scale(w, bar.h));
+}
+Plymouth.SetRefreshFunction(refresh_cb);
+
+# запрос пароля (шифрование диска)
+pwp.sprite = Sprite();
+pwb.sprite = Sprite();
+fun display_password_cb(p, n) {
+    s = "";
+    for (i = 0; i < n; i++) s = s + "•";
+    pwp.img = Image.Text(p, 1, 1, 1);
+    pwp.sprite.SetImage(pwp.img);
+    pwp.sprite.SetPosition(sw / 2 - pwp.img.GetWidth() / 2, bar.y + 50, 3);
+    pwp.sprite.SetOpacity(1);
+    pwb.img = Image.Text(s, 1, 1, 1);
+    pwb.sprite.SetImage(pwb.img);
+    pwb.sprite.SetPosition(sw / 2 - pwb.img.GetWidth() / 2, bar.y + 90, 3);
+    pwb.sprite.SetOpacity(1);
+}
+fun display_normal_cb() {
+    pwp.sprite.SetOpacity(0);
+    pwb.sprite.SetOpacity(0);
+}
+Plymouth.SetDisplayPasswordFunction(display_password_cb);
+Plymouth.SetDisplayNormalFunction(display_normal_cb);

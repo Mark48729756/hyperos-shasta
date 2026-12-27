@@ -1,0 +1,20 @@
+{
+  "KPackageStructure": "KWin/Effect",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "HyperOS"
+      }
+    ],
+    "Category": "Appearance",
+    "Description": "Genie-style minimize towards the HyperDock",
+    "EnabledByDefault": true,
+    "Icon": "preferences-system-windows-effect-squash",
+    "Id": "hypergenie",
+    "License": "GPL",
+    "Name": "HyperOS Genie"
+  },
+  "X-KDE-Ordering": 60,
+  "X-KWin-Exclusive-Category": "minimize",
+  "X-Plasma-API": "javascript"
+}

@@ -1,0 +1,11 @@
+[SddmGreeterTheme]
+Name=HyperOS Shasta
+Description=Login screen
+Author=HyperOS
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+ConfigFile=theme.conf
+Theme-Id=hyperos
+Theme-API=2.0
+QtVersion=6

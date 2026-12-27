@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [{ "Name": "Embededly Inc." }],
+        "Description": "Live wallpaper",
+        "Icon": "preferences-desktop-wallpaper",
+        "Id": "org.hyperos.live",
+        "License": "GPLv2+",
+        "Name": "Live wallpaper",
+        "Name[kk]": "Жанды тұсқағаз",
+        "Name[ru]": "Живые обои",
+        "Name[uk]": "Живі шпалери"
+    },
+    "X-KDE-ParentApp": "org.kde.plasmashell"
+}

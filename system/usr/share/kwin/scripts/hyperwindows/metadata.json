@@ -1,0 +1,14 @@
+{
+  "KPlugin": {
+    "Id": "hyperwindows",
+    "Name": "HyperOS Window List",
+    "Description": "Sends the list of open windows to HyperDock",
+    "Authors": [{"Name": "HyperOS"}],
+    "License": "GPL",
+    "Version": "1.0",
+    "EnabledByDefault": false
+  },
+  "KPackageStructure": "KWin/Script",
+  "X-Plasma-API": "javascript",
+  "X-Plasma-MainScript": "code/main.js"
+}

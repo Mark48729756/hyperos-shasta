@@ -1,0 +1,18 @@
+{
+  "KPackageStructure": "KWin/Effect",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "HyperOS"
+      }
+    ],
+    "Category": "Appearance",
+    "Description": "Unlock animation",
+    "EnabledByDefault": true,
+    "Id": "hyperunlock",
+    "License": "GPL",
+    "Name": "HyperOS Unlock"
+  },
+  "X-KDE-Ordering": 70,
+  "X-Plasma-API": "javascript"
+}

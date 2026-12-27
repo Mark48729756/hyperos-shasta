@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=HyperOS
+Description=HyperOS Shasta boot screen
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/hyperos
+ScriptFile=/usr/share/plymouth/themes/hyperos/hyperos.script

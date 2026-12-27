@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=HyperOS
+Comment=Звуки HyperOS Shasta (всё остальное берётся из Ocean)
+Inherits=ocean
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+dev=${1:?usage: hyper-seal-disk /dev/sdXN [--format]}
+if [ "${2:-}" = "--format" ]; then
+  cryptsetup luksFormat --type luks2 --cipher aes-xts-plain64 --key-size 512 --hash sha256 "$dev"
+fi
+systemd-cryptenroll --recovery-key "$dev"
+systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=0+7 "$dev"
+echo ">>> ЗАПИШИ recovery-ключ выше: после обновления BIOS TPM перестанет открывать диск."
+echo ">>> В /etc/crypttab добавь опцию tpm2-device=auto и выполни update-initramfs -u"

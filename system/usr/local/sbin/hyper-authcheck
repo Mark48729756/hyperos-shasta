@@ -1,0 +1,24 @@
+#!/bin/bash
+[ "$(id -u)" = 0 ] || { echo "нужен root" >&2; exit 2; }
+users="$*"; [ -n "$users" ] || users=$(getent passwd | awk -F: '$3>=900 && $3<60000 {print $1}')
+bad=0
+for u in $users; do
+  st=$(passwd -S "$u" 2>/dev/null | awk '{print $2}')
+  hash=$(getent shadow "$u" | cut -d: -f2)
+  ingrp=$(id -nG "$u" 2>/dev/null | tr ' ' '\n' | grep -qx nopasswdlogin && echo 1 || echo 0)
+  if [ "$st" = "P" ]; then
+    [ -n "$hash" ] && [ "${hash:0:1}" = '$' ] || { echo "[$u] пароль помечен как заданный, но хеш странный"; bad=1; }
+    [ "$ingrp" = 1 ] && { echo "[$u] в группе nopasswdlogin при заданном пароле"; bad=1; }
+    grep -rqs "^$u .*NOPASSWD" /etc/sudoers /etc/sudoers.d && { echo "[$u] sudo без пароля при заданном пароле"; bad=1; }
+    for svc in login sudo; do
+      [ -f /etc/pam.d/$svc ] || continue
+      python3 "${PAMTRY:-/usr/local/lib/hyperos/pamtry.py}" "$svc" "$u" "wrong-$RANDOM-$RANDOM"; rc=$?
+      case $rc in 0) echo "[$u] PAM '$svc' принял НЕВЕРНЫЙ пароль"; bad=1;; 1) ;; *) echo "[$u] не удалось проверить PAM '$svc' (код $rc)"; bad=1;; esac
+    done
+  elif [ "$st" = "NP" ]; then
+    echo "[$u] аккаунт без пароля (вход без пароля включён осознанно)"
+  fi
+done
+grep -ls nopasswdlogin /etc/pam.d/* | grep -v '/sddm$' | while read -r f; do echo "ОШИБКА: $f содержит nopasswdlogin"; done | grep -q . && bad=1
+[ $bad = 0 ] && echo "авторизация: ок" || echo "авторизация: ЕСТЬ ПРОБЛЕМЫ"
+exit $bad

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=HyperID
+Icon=hypergate
+Exec=true
+NoDisplay=true

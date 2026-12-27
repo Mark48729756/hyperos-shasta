@@ -1,0 +1,24 @@
+[Unit]
+Description=HyperOS: блокировка приложений на уровне системы
+ConditionKernelCommandLine=!boot=casper
+Requires=hyper-applock.socket
+After=hyper-applock.socket local-fs.target
+Before=display-manager.service
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/local/sbin/hyper-applockd
+Restart=on-failure
+RestartSec=100ms
+LimitNOFILE=4096
+TasksMax=160
+MemoryMax=400M
+OOMScoreAdjust=-500
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectClock=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

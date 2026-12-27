@@ -1,0 +1,46 @@
+#!/bin/bash
+set -euo pipefail
+profile=${1:?profile}; shift; [ "${1:-}" = "--" ] && shift
+rt=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+cfg="$HOME/.config/hyperos/sandbox.conf"
+audio=on; [ -f "$cfg" ] && grep -qi '^audio=off' "$cfg" && audio=off
+
+a=(--unshare-all --die-with-parent --new-session
+   --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --symlink usr/sbin /sbin
+   --proc /proc --dev /dev --tmpfs /tmp --tmpfs "$HOME" --setenv HOME "$HOME")
+for f in machine-id ld.so.cache ld.so.conf ld.so.conf.d alternatives fonts ssl ca-certificates localtime hosts nsswitch.conf passwd group resolv.conf xdg drirc vulkan; do
+  a+=(--ro-bind-try "/etc/$f" "/etc/$f")
+done
+[ -d /dev/dri ] && a+=(--dev-bind /dev/dri /dev/dri)
+[ -d /tmp/.X11-unix ] && a+=(--ro-bind /tmp/.X11-unix /tmp/.X11-unix)
+[ -n "${XAUTHORITY:-}" ] && [ -f "$XAUTHORITY" ] && a+=(--ro-bind "$XAUTHORITY" "$XAUTHORITY" --setenv XAUTHORITY "$XAUTHORITY")
+w="${WAYLAND_DISPLAY:-wayland-0}"; [ -e "$rt/$w" ] && a+=(--bind "$rt/$w" "$rt/$w")
+[ "$audio" = on ] && [ -e "$rt/pipewire-0" ] && a+=(--bind "$rt/pipewire-0" "$rt/pipewire-0")
+a+=(--ro-bind-try /run/systemd/resolve /run/systemd/resolve --ro-bind-try /var/cache/fontconfig /var/cache/fontconfig --ro-bind-try /sys/dev /sys/dev --ro-bind-try /sys/devices /sys/devices
+   --setenv XDG_RUNTIME_DIR "$rt" --setenv DISPLAY "${DISPLAY:-:0}")
+
+proxy_pid=""; proxy_sock=""
+cleanup() { [ -n "$proxy_pid" ] && kill "$proxy_pid" 2>/dev/null || true; [ -n "$proxy_sock" ] && rm -f "$proxy_sock" || true; }
+trap cleanup EXIT
+if command -v xdg-dbus-proxy >/dev/null 2>&1 && [ -S "$rt/bus" ]; then
+  proxy_sock="$rt/hyper-bus-$$"
+  xdg-dbus-proxy "${DBUS_SESSION_BUS_ADDRESS:-unix:path=$rt/bus}" "$proxy_sock" --filter \
+    --talk='org.freedesktop.portal.*' --talk=org.freedesktop.Notifications 2>/dev/null &
+  proxy_pid=$!
+  for _ in $(seq 1 30); do [ -S "$proxy_sock" ] && break; sleep 0.1; done
+  if [ -S "$proxy_sock" ]; then a+=(--bind "$proxy_sock" "$rt/bus" --setenv DBUS_SESSION_BUS_ADDRESS "unix:path=$rt/bus"); fi
+fi
+
+case "$profile" in
+  browser) a+=(--setenv QTWEBENGINE_DISABLE_SANDBOX 1 --setenv QTWEBENGINE_CHROMIUM_FLAGS "--no-sandbox --disable-dev-shm-usage")
+           mkdir -p "$HOME/Downloads" "$HOME/.local/share/hyperbrowser"
+           a+=(--share-net --bind "$HOME/Downloads" "$HOME/Downloads" --bind "$HOME/.local/share/hyperbrowser" "$HOME/.local/share/hyperbrowser");;
+  media)   a+=(--ro-bind-try "$HOME/Music" "$HOME/Music" --ro-bind-try "$HOME/Videos" "$HOME/Videos");;
+  *) echo "неизвестный профиль" >&2; exit 2;;
+esac
+
+cmd=(bwrap "${a[@]}" "$@")
+if [ "$profile" = browser ] && command -v aa-exec >/dev/null 2>&1 && aa-exec -p hyperbrowser -- /usr/bin/true >/dev/null 2>&1; then
+  cmd=(aa-exec -p hyperbrowser -- "${cmd[@]}")
+fi
+set +e; "${cmd[@]}"; rc=$?; exit $rc

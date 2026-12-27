@@ -1,0 +1,26 @@
+#!/bin/bash
+set -euo pipefail
+source /usr/local/lib/hyperos/rw.sh
+export F=/etc/apparmor.d/usr.share.hyperos.browser STAMP=/var/lib/hyperos/apparmor-since; P=hyperbrowser;
+mode() { if grep -q 'flags=(.*complain' "$F" 2>/dev/null; then echo complain; else echo enforce; fi; }
+to_enforce() { sed -i 's/flags=(attach_disconnected,complain)/flags=(attach_disconnected)/' /etc/apparmor.d/usr.share.hyperos.browser; mkdir -p /var/lib/hyperos; date +%s > /var/lib/hyperos/apparmor-since; }
+to_complain() { sed -i 's/flags=(attach_disconnected)/flags=(attach_disconnected,complain)/' /etc/apparmor.d/usr.share.hyperos.browser; mkdir -p /var/lib/hyperos; date +%s > /var/lib/hyperos/apparmor-since; }
+set_mode() {   # $1 = complain|enforce
+  hyper_need_root
+  hyper_persist "to_$1"
+  apparmor_parser -r "$F"
+}
+case "${1:-status}" in
+  status) mode;;
+  complain|enforce) set_mode "$1"; mode;;
+  promote)
+    hyper_need_root
+    [ "$(mode)" = complain ] || exit 0
+    [ -f "$STAMP" ] || { mkdir -p /var/lib/hyperos; date +%s > "$STAMP"; exit 0; }
+    age=$(( $(date +%s) - $(cat "$STAMP") ))
+    [ "$age" -ge $((3*86400)) ] || exit 0
+    hits=$(journalctl -k --since "-3 days" --no-pager 2>/dev/null | grep -c "apparmor=\"ALLOWED\".*profile=\"$P\"" || true)
+    if [ "$hits" = 0 ]; then set_mode enforce; logger -t hyper-apparmor "профиль $P переведён в enforce (3 дня без нарушений)"
+    else logger -t hyper-apparmor "профиль $P остаётся в complain: за 3 дня нарушений $hits (смотри: journalctl -k | grep $P)"; fi;;
+  *) echo "использование: hyper-apparmor status|complain|enforce|promote" >&2; exit 2;;
+esac

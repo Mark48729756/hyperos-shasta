@@ -1,0 +1,8 @@
+[Unit]
+Description=HyperOS: ежедневная проверка профиля браузера
+[Timer]
+OnBootSec=10min
+OnCalendar=daily
+Persistent=true
+[Install]
+WantedBy=timers.target

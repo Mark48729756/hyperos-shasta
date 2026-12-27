@@ -1,0 +1,8 @@
+[Unit]
+Description=HyperOS: база антивируса скачана
+ConditionKernelCommandLine=!boot=casper
+[Path]
+PathExistsGlob=/var/lib/clamav/*.c[vl]d
+Unit=hyper-clam-ready.service
+[Install]
+WantedBy=multi-user.target

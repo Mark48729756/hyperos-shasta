@@ -1,0 +1,4 @@
+#!/bin/bash
+pgrep -x clamdscan >/dev/null && exit 0
+systemctl is-active --quiet hyper-clamonacc.service && exit 0
+systemctl stop --no-block clamav-daemon.service

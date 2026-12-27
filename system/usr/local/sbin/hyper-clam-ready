@@ -1,0 +1,8 @@
+#!/bin/bash
+shopt -s nullglob
+for _ in $(seq 2160); do
+  a=(/var/lib/clamav/main.c[vl]d); b=(/var/lib/clamav/daily.c[vl]d)
+  [ ${#a[@]} -gt 0 ] && [ ${#b[@]} -gt 0 ] && exec systemctl start clamav-daemon.socket
+  sleep 5
+done
+exit 1

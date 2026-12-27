@@ -1,0 +1,9 @@
+[Unit]
+Description=HyperOS: флаги аккаунтов без пароля для экрана блокировки
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/hyper-lockflags
+
+[Install]
+WantedBy=multi-user.target

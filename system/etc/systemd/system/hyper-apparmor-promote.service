@@ -1,0 +1,5 @@
+[Unit]
+Description=HyperOS: перевод AppArmor-профиля браузера в enforce после проверки журнала
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hyper-apparmor promote

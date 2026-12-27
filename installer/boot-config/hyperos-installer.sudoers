@@ -1,0 +1,4 @@
+Defaults:hyperos env_keep += "DISPLAY XAUTHORITY WAYLAND_DISPLAY XDG_RUNTIME_DIR QT_QPA_PLATFORM QT_SCALE_FACTOR SHASTA_*"
+hyperos ALL=(root) NOPASSWD: /opt/shasta-installer/shasta-installer, /usr/local/bin/shasta-install-backend.sh, /usr/bin/env QT_QPA_PLATFORM=xcb /opt/shasta-installer/shasta-installer
+hyperos ALL=(root) NOPASSWD: /usr/bin/systemctl reboot, /usr/bin/systemctl poweroff
+hyperos ALL=(root) NOPASSWD: /usr/sbin/parted, /usr/sbin/partprobe, /usr/sbin/mkfs.ext4, /usr/sbin/mkfs.vfat, /usr/sbin/mkswap, /usr/bin/udevadm, /usr/bin/umount, /usr/sbin/swapoff

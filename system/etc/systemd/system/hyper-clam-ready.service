@@ -1,0 +1,8 @@
+[Unit]
+Description=HyperOS: включить антивирус, когда скачаны обе его базы
+ConditionKernelCommandLine=!boot=casper
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=infinity
+ExecStart=/usr/local/sbin/hyper-clam-ready

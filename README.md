@@ -66,7 +66,23 @@ HyperOS is free software. Read it, change it, build your own version and send im
 
 The apps are written in Python and QML. You will find them in [`system/usr/share/hyperos`](system/usr/share/hyperos), and most of them start straight from that folder.
 
-Not in the repository yet: HyperID, the app lock and the hardening settings. Ready-made models that belong to other projects are linked in [THIRD_PARTY.md](THIRD_PARTY.md).
+## Security parts
+
+| Part | Where |
+| --- | --- |
+| App lock: a system service that asks for the password before a locked app starts | [`hyper-applockd`](system/usr/local/sbin/hyper-applockd), [`gate`](system/usr/share/hyperos/gate) |
+| HyperID: face recognition on the computer itself, without the internet | [`faceid`](system/usr/share/hyperos/faceid) |
+| Hardening: AppArmor profiles, kernel settings, firewall, ClamAV | [`system/etc`](system/etc), [`build/harden.sh`](build/harden.sh) |
+
+They have limits, and it is better to know them:
+
+- The app lock protects an unattended open computer. It does not encrypt anything and does not stop an administrator or someone who takes the disk out.
+- HyperID works with an ordinary webcam. It asks you to turn your head and tells a flat picture from a real face, but it is weaker than a password and weaker than cameras with a depth sensor. The password always works.
+- Face data is stored as numbers, not photos, in `/var/lib/hyperos/faceid`. Changing it requires the account password.
+
+Found a vulnerability? [Open an issue](https://github.com/Mark48729756/hyperos-shasta/issues) and say which part it concerns.
+
+Ready-made models that belong to other projects are linked in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Contributing
 

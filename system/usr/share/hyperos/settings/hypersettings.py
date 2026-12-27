@@ -797,7 +797,7 @@ if __name__ == "__main__":
     os.environ.setdefault("QT_QPA_PLATFORM", "xcb")
     app = install(QGuiApplication(sys.argv)); app.setApplicationName("hypersettings"); setup_icons()
     eng = QQmlApplicationEngine(); eng.addImageProvider("theme", SquircleIcons())
-    be = Backend(sys.argv[1] if len(sys.argv) > 1 else "wifi"); eng.rootContext().setContextProperty("backend", be); from gatecore import Gate; gt = Gate(); gt.opened.connect(be.gatePassed); eng.rootContext().setContextProperty("gate", gt); app.aboutToQuit.connect(gt.stop); bl = Blur("hypersettings"); eng.rootContext().setContextProperty("blur", bl)
+    be = Backend(sys.argv[1] if len(sys.argv) > 1 else "wifi"); eng.rootContext().setContextProperty("backend", be); from gatecore import Gate; gt = Gate(); gt.opened.connect(be.gatePassed); eng.rootContext().setContextProperty("gate", gt); app.aboutToQuit.connect(gt.stop); app.aboutToQuit.connect(lambda: __import__("lockclient").call(1, cmd="forget", app="settings")); bl = Blur("hypersettings"); eng.rootContext().setContextProperty("blur", bl)
     eng.load(QUrl.fromLocalFile(str(Path(__file__).with_name("Settings.qml"))))
     if eng.rootObjects(): bl.win = eng.rootObjects()[0]
     sys.exit(app.exec() if eng.rootObjects() else 1)

@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+source /usr/local/lib/hyperos/rw.sh
+hyper_need_root
+UID_CALLER="${PKEXEC_UID:-${SUDO_UID:-}}"
+[[ "$UID_CALLER" =~ ^[0-9]+$ ]] || { echo "запускайте через pkexec" >&2; exit 2; }
+if [ "$UID_CALLER" -lt 900 ] || [ "$UID_CALLER" -ge 60000 ]; then echo "недопустимый пользователь" >&2; exit 2; fi
+U=$(getent passwd "$UID_CALLER" | cut -d: -f1)
+[ -n "$U" ] || { echo "пользователь не найден" >&2; exit 2; }
+IFS= read -r PW || true
+[ "${#PW}" -ge 4 ] || { echo "пароль слишком короткий: минимум 4 символа" >&2; exit 2; }
+export U PW
+do_set() { printf '%s:%s\n' "$U" "$PW" | chpasswd; }
+hyper_persist do_set
+unset PW
+/usr/local/bin/hyper-lockflags || true
+echo "пароль установлен"

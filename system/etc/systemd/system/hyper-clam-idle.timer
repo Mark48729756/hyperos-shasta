@@ -1,0 +1,7 @@
+[Unit]
+Description=HyperOS: следить, когда антивирус закончил
+PartOf=clamav-daemon.service
+[Timer]
+OnActiveSec=4min
+OnUnitInactiveSec=1min
+AccuracySec=10s

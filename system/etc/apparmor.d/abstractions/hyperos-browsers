@@ -1,0 +1,2 @@
+  audit deny @{HOME}/.{,config/}mozilla/firefox/*/{logins*.json,key4.db,cookies.sqlite*,signons.sqlite} mrwkl,
+  audit deny @{HOME}/.config/{google-chrome,chromium,BraveSoftware/Brave-Browser,vivaldi,opera}/**/{Login?Data*,Cookies*,Web?Data*} mrwkl,

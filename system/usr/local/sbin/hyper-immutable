@@ -1,0 +1,29 @@
+#!/bin/bash
+set -euo pipefail
+source /usr/local/lib/hyperos/rw.sh
+C=/etc/overlayroot.conf
+want_on() { grep -qs '^overlayroot=' "$C"; }
+case "${1:-status}" in
+  status)
+    if hyper_overlay_active; then echo active
+    elif want_on; then echo pending-on
+    else echo off; fi;;
+  on)
+    hyper_need_root
+    command -v overlayroot-chroot >/dev/null || { echo "пакет overlayroot не установлен" >&2; exit 3; }
+    h=$(findmnt -n -o SOURCE --target /home || true); r=$(findmnt -n -o SOURCE --target / || true)
+    [ -n "$h" ] && [ "$h" != "$r" ] && mountpoint -q /home || { echo "ОТКАЗ: /home должен быть отдельным разделом, иначе файлы пользователя исчезнут после перезагрузки" >&2; exit 4; }
+    sed -i 's/^#\?overlayroot=.*/overlayroot="tmpfs:recurse=0"/' "$C"; grep -q '^overlayroot=' "$C" || echo 'overlayroot="tmpfs:recurse=0"' >> "$C"
+    echo "включится после перезагрузки";;
+  off)
+    hyper_need_root
+    if hyper_overlay_active; then overlayroot-chroot sed -i 's/^overlayroot=/#overlayroot=/' "$C"; else sed -i 's/^overlayroot=/#overlayroot=/' "$C"; fi
+    echo "выключится после перезагрузки";;
+  update)
+    hyper_need_root
+    if hyper_overlay_active; then
+      overlayroot-chroot /bin/bash -c 'apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y full-upgrade'
+      echo "Обновления записаны. Перезагрузи систему, чтобы они вступили в силу."
+    else apt-get update && DEBIAN_FRONTEND=noninteractive apt-get -y full-upgrade; fi;;
+  *) echo "использование: hyper-immutable status|on|off|update" >&2; exit 2;;
+esac

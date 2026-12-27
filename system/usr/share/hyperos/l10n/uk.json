@@ -19,6 +19,7 @@
 "5 мин": "5 хв",
 "5 секунд": "5 секунд",
 "Bluetooth-адаптер не найден (в виртуальной машине его обычно нет). Если он есть: sudo systemctl enable --now bluetooth; sudo rfkill unblock bluetooth": "Bluetooth-адаптер не знайдено (у віртуальній машині його зазвичай немає). Якщо він є: sudo systemctl enable --now bluetooth; sudo rfkill unblock bluetooth",
+"Не сохранено: откройте Настройки и введите пароль ещё раз": "Не збережено: відкрийте Налаштування й введіть пароль ще раз",
 "HyperID настроен": "HyperID налаштовано",
 "KWin не отдал снимок": "KWin не віддав знімок",
 "NetworkManager не запущен: sudo systemctl enable --now NetworkManager": "NetworkManager не запущено: sudo systemctl enable --now NetworkManager",

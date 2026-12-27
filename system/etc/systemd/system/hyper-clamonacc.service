@@ -1,0 +1,15 @@
+[Unit]
+ConditionKernelCommandLine=!boot=casper
+Description=HyperOS тихая проверка файлов (ClamAV on-access)
+After=clamav-daemon.service
+Requires=clamav-daemon.service
+[Service]
+ExecStartPre=/bin/sh -c 'for i in $(seq 150); do [ -S /run/clamav/clamd.ctl ] && exit 0; sleep 2; done; exit 1'
+TimeoutStartSec=330
+Nice=15
+IOSchedulingClass=idle
+RestartSec=20
+ExecStart=/usr/sbin/clamonacc -F --fdpass --config-file=/etc/clamav/clamd.conf
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target

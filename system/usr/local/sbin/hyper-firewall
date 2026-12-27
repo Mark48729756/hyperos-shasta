@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+source /usr/local/lib/hyperos/rw.sh
+state() { grep -qs '^ENABLED=yes' /etc/ufw/ufw.conf && echo enabled || echo disabled; }
+case "${1:-status}" in
+  status) state;;
+  enable)
+    hyper_need_root
+    command -v ufw >/dev/null || { echo "ufw не установлен" >&2; exit 3; }
+    ufw default deny incoming >/dev/null; ufw default allow outgoing >/dev/null
+    ufw --force enable >/dev/null
+    systemctl enable ufw.service >/dev/null 2>&1 || true
+    set_conf() { sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf; }
+    hyper_persist set_conf
+    [ "$(state)" = enabled ] || { echo "брандмауэр не включился" >&2; exit 4; }
+    echo enabled;;
+  disable)
+    hyper_need_root
+    ufw --force disable >/dev/null
+    set_conf() { sed -i 's/^ENABLED=.*/ENABLED=no/' /etc/ufw/ufw.conf; }
+    hyper_persist set_conf
+    echo disabled;;
+  *) echo "использование: hyper-firewall status|enable|disable" >&2; exit 2;;
+esac

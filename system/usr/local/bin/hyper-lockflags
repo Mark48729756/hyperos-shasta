@@ -1,0 +1,17 @@
+#!/bin/bash
+D=/var/lib/hyperos/lockflags
+mkdir -p "$D"; chmod 755 "$D"
+rm -f "$D"/uid-*.qml
+getent passwd | awk -F: '$3>=900 && $3<60000 {print $1" "$3}' | while read -r u id; do
+  { [ "$(passwd -S "$u" 2>/dev/null | awk '{print $2}')" = "NP" ] || { [ "$id" = 1000 ] && grep -q boot=casper /proc/cmdline; }; } || continue
+  f="$D/uid-$id.qml"
+  printf 'import QtQuick\nItem { property bool nopass: true }\n' > "$f.tmp"
+  chown "$id" "$f.tmp"; chmod 400 "$f.tmp"; mv -f "$f.tmp" "$f"
+done
+n=$(getent passwd | awk -F: '$3>=1000 && $3<60000 && $7 !~ /(nologin|false)$/' | wc -l)
+printf 'import QtQuick\nItem { property int people: %d }\n' "$n" > "$D/people.tmp"; chmod 644 "$D/people.tmp"; mv -f "$D/people.tmp" "$D/people.qml"
+if grep -q boot=casper /proc/cmdline; then
+  u=$(getent passwd 1000 | cut -d: -f1); t=/usr/share/sddm/themes/hyperos
+  [ -n "$u" ] && [ -d "$t" ] && printf '[General]\nnoPasswordUsers=%s\n' "$u" > "$t/theme.conf.user"
+fi
+exit 0

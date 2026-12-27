@@ -1,0 +1,29 @@
+#!/bin/bash
+set -e
+[ "$(id -u)" = 0 ] || { echo "Запустите: sudo hyper-faceid-setup"; exit 1; }
+D=/usr/share/hyperos/faceid; V=/opt/hyperos/faceid-venv; W=$D/wheels; M=$D/models
+for f in face_detection_yunet_2023mar.onnx face_recognition_sface_2021dec.onnx face_landmarker.task; do
+  [ -s "$M/$f" ] || { echo "ОШИБКА: нет модели $M/$f"; exit 1; }
+done
+[ -x "$V/bin/python" ] || python3 -m venv --system-site-packages "$V"
+if ls "$W"/mediapipe*.whl >/dev/null 2>&1 && \
+   "$V/bin/pip" install --no-index --find-links "$W" $(ls "$W"/*.whl | grep -v -e mediapipe) && \
+   "$V/bin/pip" install --no-index --no-deps "$W"/mediapipe*.whl; then
+  echo "HyperID: зависимости установлены офлайн из $W"
+else
+  echo "HyperID: офлайн-колёса не подошли, ставлю из интернета"
+  "$V/bin/pip" install --upgrade pip >/dev/null
+  "$V/bin/pip" install numpy opencv-python-headless
+  "$V/bin/pip" install --no-deps mediapipe
+  "$V/bin/pip" install absl-py certifi flatbuffers sounddevice matplotlib
+fi
+chmod -R go-w "$V" "$M"; chmod -R a+rX "$V" "$M"
+"$V/bin/python" - <<'PY'
+import sys
+sys.path.insert(0, "/usr/share/hyperos/faceid")
+import cv2, numpy
+import faceid_core
+faceid_core.import_mediapipe()
+faceid_core.Engine()
+print("HyperID: зависимости установлены (OpenCV", cv2.__version__ + ")")
+PY

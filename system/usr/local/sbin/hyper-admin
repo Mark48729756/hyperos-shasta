@@ -1,0 +1,17 @@
+#!/bin/bash
+set -eu
+FLAG=/etc/hyperos/admin-auto
+SUDOERS=/etc/sudoers.d/hyperos-admin
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+case "${1:-status}" in
+  on)
+    mkdir -p /etc/hyperos; : > "$FLAG"
+    printf 'Defaults:%%sudo timestamp_timeout=15\n' > "$SUDOERS.tmp"
+    chmod 440 "$SUDOERS.tmp"; visudo -cf "$SUDOERS.tmp" >/dev/null && mv "$SUDOERS.tmp" "$SUDOERS" || { rm -f "$SUDOERS.tmp"; echo "ошибка sudoers" >&2; exit 1; }
+    echo "включено: пароль администратора запоминается на 15 минут" ;;
+  off)
+    rm -f "$FLAG" "$SUDOERS"; echo "выключено: администратор запрашивает пароль" ;;
+  status)
+    [ -e "$FLAG" ] && echo on || echo off ;;
+  *) echo "использование: hyper-admin on|off|status" >&2; exit 2 ;;
+esac

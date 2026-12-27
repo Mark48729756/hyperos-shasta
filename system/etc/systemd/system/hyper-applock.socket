@@ -1,0 +1,10 @@
+[Unit]
+Description=HyperOS: блокировка приложений
+ConditionKernelCommandLine=!boot=casper
+
+[Socket]
+ListenStream=/run/hyperos-applock.sock
+SocketMode=0666
+
+[Install]
+WantedBy=sockets.target

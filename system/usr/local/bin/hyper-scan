@@ -1,0 +1,22 @@
+#!/bin/bash
+D="$HOME/Downloads"; [ -d "$D" ] || exit 0
+ST="${XDG_STATE_HOME:-$HOME/.local/state}/hyperos"; mkdir -p "$ST"; S="$ST/scan.stamp"; Q="$HOME/.local/share/hyperos/quarantine"
+[ -e "$S" ] || { touch "$S"; exit 0; }
+[ -S /run/clamav/clamd.ctl ] || exit 0
+exec 9>"$ST/scan.lock"; flock -n 9 || exit 0
+case "${LANG%%_*}" in uk) T1="Знайдено небезпечний файл"; T2="Файл переміщено в карантин";; en) T1="Dangerous file found"; T2="Moved to quarantine";; kk) T1="Қауіпті файл табылды"; T2="Файл карантинге көшірілді";; *) T1="Найден опасный файл"; T2="Файл перенесён в карантин";; esac
+for _ in 1 2 3 4 5; do
+  sleep 3; touch "$S.new"; L="$ST/scan.list"
+  find "$D" -maxdepth 5 -type f -newer "$S" -size -400M ! -name '*.part' ! -name '*.crdownload' ! -name '.*' > "$L" 2>/dev/null
+  [ -s "$L" ] || { mv "$S.new" "$S"; exit 0; }
+  [ "$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)" -gt 1500 ] || exit 0
+  R=$(clamdscan --fdpass --multiscan --no-summary --infected --file-list="$L" 2>/dev/null); C=$?
+  [ "$C" -le 1 ] || exit 0
+  mv "$S.new" "$S"
+  [ "$C" = 1 ] && while IFS= read -r l; do
+    f="${l%: *}"; [ -f "$f" ] || continue; mkdir -p "$Q"; chmod 700 "$Q"
+    mv -- "$f" "$Q/$(date +%s)-$(basename -- "$f")" && chmod 000 "$Q"/* && notify-send -a HyperOS -u critical -i dialog-warning "$T1" "$(basename -- "$f")
+$T2" 2>/dev/null
+  done < <(grep ' FOUND$' <<< "$R")
+done
+exit 0

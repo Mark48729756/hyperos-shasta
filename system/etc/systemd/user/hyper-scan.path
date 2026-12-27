@@ -1,0 +1,8 @@
+[Unit]
+Description=HyperOS: новые файлы в загрузках
+ConditionKernelCommandLine=!boot=casper
+[Path]
+PathChanged=%h/Downloads
+TriggerLimitIntervalSec=0
+[Install]
+WantedBy=default.target

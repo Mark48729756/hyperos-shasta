@@ -1,0 +1,15 @@
+[Unit]
+Description=HyperOS Face ID: доустановка компонентов (если не вшиты в образ)
+ConditionPathExists=!/opt/hyperos/faceid-venv/bin/python
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/hyper-faceid-setup
+Restart=on-failure
+RestartSec=120
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,5 @@
+[Unit]
+Description=HyperOS: выгрузить антивирус, когда он не нужен
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hyper-clam-idle

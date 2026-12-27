@@ -30,7 +30,8 @@ PyQt6 by Riverbank Computing is used under the GNU GPL, version 3. The HyperOS p
 | GE-Proton 11-19 | several, see its `LICENSE` | https://github.com/GloriousEggroll/proton-ge-custom/releases/tag/GE-Proton11-19 |
 | MediaPipe and its models | Apache-2.0 | https://github.com/google-ai-edge/mediapipe |
 | OpenCV | Apache-2.0 | https://github.com/opencv/opencv |
-| SFace model | Apache-2.0 | https://github.com/opencv/opencv_zoo |
+| SFace model (`faceid/models/face_recognition_sface_2021dec.onnx`, too large for this repository) | Apache-2.0 | https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface |
+| Face landmark model (`faceid/models/face_landmarker.task`, not in this repository) | Apache-2.0 | https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker |
 | People segmentation model (`lockscreen/models/people.tflite`) | Apache-2.0 | https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter |
 | Framework7 Icons | MIT | https://github.com/framework7io/framework7-icons |
 | Inter | OFL-1.1 | https://github.com/rsms/inter |

@@ -1,0 +1,10 @@
+[Unit]
+Description=HyperOS: следить за сменой паролей
+
+[Path]
+PathChanged=/etc/shadow
+PathModified=/etc/shadow
+Unit=hyper-lockflags.service
+
+[Install]
+WantedBy=multi-user.target

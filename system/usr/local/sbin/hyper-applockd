@@ -1,0 +1,351 @@
+#!/usr/bin/python3 -I
+"""Блокировка приложений на уровне системы.
+
+Ядро (fanotify) спрашивает эту службу перед каждым запуском закрытой программы, откуда бы её ни открыли: из дока, с рабочего стола,
+из терминала, двойным щелчком по файлу. Пока человек не показал лицо или не ввёл пароль, запуск ждёт, потом продолжается или отменяется.
+Следим только за файлами закрытых программ, поэтому остальная система не замедляется.
+
+Пароль проверяет сама служба через PAM, список закрытых программ лежит у root: снять замок без пароля из своей учётной записи нельзя.
+Это защита от того, кто сел за открытый компьютер. От администратора (root) и от того, кто вынул диск, она не спасает.
+Служба упала - ядро само отпускает все запуски: компьютер от этого не зависнет. Поэтому запросы ограничены, а systemd сразу поднимает её снова.
+
+Записанное лицо (HyperID) тоже хранится здесь: из своей учётной записи его можно прочитать, но не подменить. Сверяет лицо отдельный
+безымянный пользователь, до которого программы человека дотянуться не могут."""
+import base64, ctypes, itertools, json, os, pwd, re, shlex, shutil, socket, stat, struct, subprocess, sys, threading, time
+from pathlib import Path
+
+STORE = Path("/var/lib/hyperos/applock"); SOCK = "/run/hyperos-applock.sock"; ID = re.compile(r"[A-Za-z0-9._@+-]{1,128}\Z")
+SYS_APPS = [Path("/usr/local/share/applications"), Path("/usr/share/applications"), Path("/var/lib/flatpak/exports/share/applications")]
+FID = ("/opt/hyperos/faceid-venv/bin/python", "/usr/share/hyperos/faceid/hyperfaceid.py")
+FACES = Path("/var/lib/hyperos/faceid"); LINE, PEERS, QUEUE, FACE_TRIES = 65536, 12, 48, 5
+GRANT, ADMIN, HOLD = 12, 900, 90
+COMMON = re.compile(r"(python[\d.]*|(ba|da|z|fi)?sh|env|flatpak|snap|wine\d*|java|perl|node|electron\d*|gjs|xdg-open|systemctl|kioclient\d*|dbus-\w+|sudo|pkexec)\Z")
+ALLOW, DENY = 1, 2; OPEN_PERM, EXEC_PERM = 0x10000, 0x40000
+libc = ctypes.CDLL(None, use_errno=True)
+
+lock = threading.RLock(); edit = threading.RLock()
+marks = {}
+owners = {}
+grants = {}
+running = {}
+waiting = {}
+last = time.monotonic()
+
+def apps_of(uid):
+    try: d = json.loads((STORE / f"{uid}.json").read_text()); return [a for a in d if isinstance(a, str) and ID.match(a)]
+    except (OSError, ValueError): return []
+def save(uid, apps):
+    STORE.mkdir(parents=True, exist_ok=True); STORE.chmod(0o755); f = STORE / f"{uid}.json"; t = f.with_suffix(".tmp"); t.write_text(json.dumps(sorted(set(apps)))); t.chmod(0o644); t.replace(f)
+
+def no_password(uid):
+    try: name = pwd.getpwuid(uid).pw_name
+    except KeyError: return False
+    try: return any(l.split(":")[0] == name and l.split(":")[1] == "" for l in open("/etc/shadow"))
+    except OSError: return False
+
+def peek(path, n=65536):
+    """Начало обычного файла. Человек может подложить вместо ярлыка канал или устройство: на них служба зависла бы и отпустила все замки."""
+    fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOCTTY | os.O_CLOEXEC)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode): raise OSError("не файл")
+        return os.read(fd, n)
+    finally: os.close(fd)
+def stored(uid):
+    """Файлы, запомненные при закрытии: ярлык в своей папке человек может переписать, и замок по нему снялся бы без пароля."""
+    try: return {a: [p for p in v if isinstance(p, str) and p.startswith("/")] for a, v in json.loads((STORE / f"{uid}.files").read_text()).items()}
+    except (OSError, ValueError, AttributeError): return {}
+def remember(uid, app, on):
+    d = stored(uid); d[app] = sorted(set(d.get(app, [])) | set(targets(app, uid)))[:64] if on else []; d = {a: v for a, v in d.items() if v}
+    t = STORE / f"{uid}.files.tmp"; t.write_text(json.dumps(d)); t.chmod(0o600); t.replace(STORE / f"{uid}.files")
+
+def targets(app, uid):
+    """Файлы, без которых программа не запустится: сама программа или её сценарий. Пусто - закрыть можно только ярлык."""
+    try: home = Path(pwd.getpwuid(uid).pw_dir)
+    except KeyError: return []
+    line = ""
+    for d in SYS_APPS + [home / ".config/hyperos/applock", home / ".local/share/flatpak/exports/share/applications", home / ".local/share/applications"]:
+        try: txt = peek(d / f"{app}.desktop").decode("utf-8", "ignore")
+        except OSError: continue
+        if "X-HyperOS-Lock=1" in txt: continue
+        m = re.search(r"^Exec=(.+)$", txt, re.M)
+        if m: line = m[1]; break
+    try: a = shlex.split(line)
+    except ValueError: return []
+    while a and (os.path.basename(a[0]) == "env" or re.match(r"[A-Za-z_]\w*=", a[0])): a.pop(0)
+    if not a: return []
+    name = os.path.basename(a[0])
+    if re.match(r"python[\d.]*\Z", name):
+        s = next((x for x in a[1:] if not x.startswith("-")), ""); return [os.path.realpath(s)] if s.startswith("/") and os.path.isfile(s) else []
+    if name == "flatpak":
+        cmd = next((x[10:] for x in a if x.startswith("--command=")), ""); ref = next((x for x in a[2:] if not x.startswith("-") and x.count(".") >= 2), "")
+        for base in (Path("/var/lib/flatpak"), home / ".local/share/flatpak"):
+            p = base / "app" / ref / "current/active/files/bin" / cmd
+            if cmd and ref and p.is_file(): return [os.path.realpath(p)]
+        return []
+    exe = a[0] if a[0].startswith("/") else shutil.which(a[0], path="/usr/local/bin:/usr/bin:/bin:/usr/games")
+    if not exe or COMMON.match(name): return []
+    exe = os.path.realpath(exe)
+    if COMMON.match(os.path.basename(exe)) or not os.path.isfile(exe): return []
+    out = [exe]
+    try:
+        head = peek(exe)
+        if head[:2] == b"#!":
+            for p in re.findall(rb"(/(?:usr/lib|usr/share|opt)/[\w./+-]+)", head):
+                p = os.path.realpath(p.decode())
+                if os.path.isfile(p) and os.access(p, os.X_OK) and not COMMON.match(os.path.basename(p)):
+                    if peek(p, 4) == b"\x7fELF": out.append(p)
+    except OSError: pass
+    return sorted(set(out))
+
+def mark(flags, mask, path):
+    if libc.fanotify_mark(fan, ctypes.c_uint(flags), ctypes.c_uint64(mask), -100, os.fsencode(path)) and flags == 1: print("не закрыть", path, os.strerror(ctypes.get_errno()), flush=True)
+def refresh():
+    """Собрать список файлов заново: после обновления программы её файл уже другой."""
+    with edit: collect()
+def collect():
+    want, own = {}, {}
+    for f in STORE.glob("*.json") if STORE.is_dir() else []:
+        if not f.stem.isdigit(): continue
+        uid = int(f.stem); kept = stored(uid)
+        for app in apps_of(uid):
+            for p in sorted(set(targets(app, uid)) | set(kept.get(app, []))):
+                try:
+                    s = os.stat(p); k = (s.st_dev, s.st_ino)
+                    script = peek(p, 4) != b"\x7fELF"
+                except OSError: continue
+                want[k] = (p, OPEN_PERM | EXEC_PERM, script)
+                own.setdefault(k, {})[uid] = app
+    with lock:
+        old = dict(marks); marks.clear(); marks.update(want); owners.clear(); owners.update(own)
+    for k, (p, m, _) in old.items():
+        if k not in want: mark(2, m, p)
+    for k, (p, m, _) in want.items():
+        if k not in old: mark(1, m, p)
+
+def who(pid):
+    """Чей это процесс. Владельцу папки /proc/N верить нельзя: любой процесс может спрятаться (PR_SET_DUMPABLE), и она станет папкой root.
+    Номера из /etc/subuid (контейнеры) - это тоже человек, которому их выдали."""
+    uid = int(re.search(r"^Uid:\t(\d+)", open(f"/proc/{pid}/status").read(), re.M)[1])
+    if uid >= 100000:
+        try:
+            for l in open("/etc/subuid"):
+                n, a, k = l.strip().split(":")
+                if int(a) <= uid < int(a) + int(k): return int(n) if n.isdigit() else pwd.getpwnam(n).pw_uid
+        except (OSError, ValueError, KeyError): pass
+    return uid
+def born(pid):
+    try: return open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[19]
+    except (OSError, IndexError): return None
+def parent(pid):
+    try: return int(open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[1])
+    except (OSError, IndexError, ValueError): return 0
+def let_in(pid): running[pid] = born(pid)
+def known(pid):
+    for _ in range(40):
+        if pid <= 1: return False
+        if pid in running:
+            if running[pid] == born(pid): return True
+            running.pop(pid, None)
+        pid = parent(pid)
+    return False
+def launches(pid, path):
+    """Сценарий открывают, чтобы запустить (python3 файл, sh файл), или просто читают его."""
+    try: a = [os.fsdecode(x) for x in open(f"/proc/{pid}/cmdline", "rb").read().split(b"\0")]; cwd = os.readlink(f"/proc/{pid}/cwd")
+    except OSError: return False
+    return bool(a) and bool(COMMON.match(os.path.basename(a[0]).lstrip("-"))) and any(os.path.realpath(os.path.join(cwd, x)) == path for x in a[1:6] if x)
+def answer(fd, what):
+    try: os.write(fan, struct.pack("=iI", fd, what))
+    except OSError: pass
+    try: os.close(fd)
+    except OSError: pass
+
+def watch():
+    while True:
+        try: buf = os.read(fan, 8192)
+        except InterruptedError: continue
+        except OSError as e: print("чтение событий", e, flush=True); time.sleep(.2); continue
+        while len(buf) >= 24:
+            n, _, _, _, mask, fd, pid = struct.unpack("=IBBHQii", buf[:24]); buf = buf[n:]
+            if fd < 0: continue
+            try: uid = who(pid)
+            except (OSError, TypeError): answer(fd, DENY); continue
+            if uid < 1000 or pid == os.getpid(): answer(fd, ALLOW); continue
+            try: decide(fd, pid, uid, mask)
+            except Exception as e: print("ошибка", e, flush=True); answer(fd, DENY)
+def decide(fd, pid, uid, mask):
+    global last
+    s = os.fstat(fd); k = (s.st_dev, s.st_ino); now = time.monotonic(); ask = False
+    with lock:
+        last = now; app = owners.get(k, {}).get(uid); path, _, script = marks.get(k, ("", 0, False))
+        if app is None or known(pid) or grants.get((uid, app), 0) > now or no_password(uid):
+            if app is not None: let_in(pid)
+            return answer(fd, ALLOW)
+        if not mask & EXEC_PERM and not launches(pid, path): return answer(fd, DENY)
+        if sum(map(len, waiting.values())) >= QUEUE: return answer(fd, DENY)
+        q = waiting.setdefault((uid, app), []); ask = not q; q.append((fd, pid, now + HOLD))
+    if ask: threading.Thread(target=show, args=(uid, app), daemon=True).start()
+def finish(uid, app, ok):
+    with lock:
+        q = waiting.pop((uid, app), [])
+        for _, pid, _ in q if ok else []: let_in(pid)
+    for fd, _, _ in q: answer(fd, ALLOW if ok else DENY)
+def show(uid, app):
+    """Окно замка в сеансе человека. Нет рабочего стола (текстовая консоль) - запуск отменяем."""
+    try: u = pwd.getpwuid(uid).pw_name; r = subprocess.run(["/usr/sbin/runuser", "-u", u, "--", "/usr/bin/env", f"XDG_RUNTIME_DIR=/run/user/{uid}", f"DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{uid}/bus", "/usr/bin/systemd-run", "--user", "--collect", "--quiet", "/usr/bin/python3", "/usr/share/hyperos/gate/hypergate.py", "--ask", app], capture_output=True, timeout=15); ok = r.returncode == 0
+    except (KeyError, OSError, subprocess.SubprocessError): ok = False
+    if not ok: finish(uid, app, False)
+
+class _Msg(ctypes.Structure): _fields_ = [("style", ctypes.c_int), ("msg", ctypes.c_char_p)]
+class _Resp(ctypes.Structure): _fields_ = [("resp", ctypes.c_void_p), ("rc", ctypes.c_int)]
+_CONV = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_int, ctypes.POINTER(ctypes.POINTER(_Msg)), ctypes.POINTER(ctypes.POINTER(_Resp)), ctypes.c_void_p)
+class _Conv(ctypes.Structure): _fields_ = [("conv", _CONV), ("data", ctypes.c_void_p)]
+def pam_ok(user, password):
+    pam = ctypes.CDLL("libpam.so.0"); raw = password.encode()
+    libc.calloc.restype = ctypes.c_void_p; libc.calloc.argtypes = [ctypes.c_size_t, ctypes.c_size_t]; libc.strdup.restype = ctypes.c_void_p; libc.strdup.argtypes = [ctypes.c_char_p]
+    def conv(n, msgs, resp, _):
+        resp[0] = ctypes.cast(libc.calloc(n, ctypes.sizeof(_Resp)), ctypes.POINTER(_Resp))
+        for i in range(n):
+            if msgs[i].contents.style in (1, 2): resp[0][i].resp = libc.strdup(raw)
+        return 0
+    cb = _CONV(conv); c = _Conv(cb, None); h = ctypes.c_void_p()
+    pam.pam_start.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.POINTER(_Conv), ctypes.POINTER(ctypes.c_void_p)]
+    if pam.pam_start(b"hyper-gate", user.encode(), ctypes.byref(c), ctypes.byref(h)): return False
+    rc = pam.pam_authenticate(h, 0) or pam.pam_acct_mgmt(h, 0); pam.pam_end(h, rc); return rc == 0
+def grant(uid, app):
+    with lock: grants[(uid, app)] = time.monotonic() + (ADMIN if app == "settings" else GRANT)
+    finish(uid, app, True)
+
+def face_dir(uid): return FACES / str(uid)
+def face_cfg(uid):
+    c = {"enabled": True, "strict": True}
+    try: d = json.loads((face_dir(uid) / "config.json").read_text()); c.update({k: bool(d[k]) for k in c if k in d})
+    except (OSError, ValueError, TypeError): pass
+    return c
+def face_put(uid, name, data):
+    d = face_dir(uid); gid = pwd.getpwuid(uid).pw_gid
+    if not d.is_dir(): FACES.mkdir(parents=True, exist_ok=True); FACES.chmod(0o755); d.mkdir()
+    os.chown(d, 0, gid); d.chmod(0o750); t = d / (name + ".tmp"); t.write_bytes(data); os.chown(t, 0, gid); t.chmod(0o640); t.replace(d / name)
+def face_change(uid, q):
+    """Записать, удалить или настроить лицо. Всё, что ослабляет проверку, только после пароля; выключить и удалить можно и так."""
+    with lock: may = grants.get((uid, "settings"), 0) > time.monotonic()
+    if q.get("remove"): (face_dir(uid) / "templates.bin").unlink(missing_ok=True); return True
+    c = face_cfg(uid); n = {k: bool(q[k]) for k in c if k in q}; softer = n.get("enabled", False) and not c["enabled"] or n.get("strict", True) is False and c["strict"]
+    if ("faces" in q or softer) and not may: return False
+    if "faces" in q:
+        b = base64.b64decode(q["faces"], validate=True)
+        if not b or len(b) % 512 or len(b) > 64 * 512: return False
+        face_put(uid, "templates.bin", b)
+    if n: face_put(uid, "config.json", json.dumps({**c, **n}).encode())
+    return True
+def face_import():
+    """Один раз после обновления: лицо, записанное прежней версией, переезжает из личной папки сюда."""
+    done = FACES / ".moved"
+    if done.exists(): return
+    FACES.mkdir(parents=True, exist_ok=True); FACES.chmod(0o755)
+    for e in pwd.getpwall():
+        if not 1000 <= e.pw_uid < 60000 or (face_dir(e.pw_uid) / "templates.bin").exists(): continue
+        d = e.pw_dir + "/.local/share/hyperos/faceid"
+        try:
+            as_user = lambda *a: subprocess.run(["/usr/sbin/runuser", "-u", e.pw_name, "--", *a], capture_output=True, timeout=10, env={"PATH": "/usr/bin:/bin"}).stdout
+            b = as_user("/usr/bin/head", "-c", "70000", "--", d + "/templates.npy")
+            if b[:6] != b"\x93NUMPY": continue
+            n = struct.unpack("<H", b[8:10])[0]; h = b[10:10 + n].decode("latin-1"); m = re.search(r"'shape': \((\d+), 128\)", h); body = b[10 + n:]
+            if "'<f4'" in h and "'fortran_order': False" in h and m and 0 < int(m[1]) <= 64 and len(body) == int(m[1]) * 512: face_put(e.pw_uid, "templates.bin", body)
+            as_user("/usr/bin/rm", "-rf", "--", d)
+        except (OSError, ValueError, struct.error, subprocess.SubprocessError) as x: print("лицо не перенесено", e.pw_uid, x, flush=True)
+    done.touch()
+
+count = itertools.count(); peers = {}; misses = {}
+def face_check(uid, app, say, c):
+    """Проверка лица под отдельным временным пользователем: без сети, без домашних папок. Лица получает через стандартный ввод."""
+    if misses.get(uid, 0) >= FACE_TRIES: return say(state="off", hint="")
+    cfg = face_cfg(uid)
+    try: t = (face_dir(uid) / "templates.bin").read_bytes()
+    except OSError: t = b""
+    if not t or not cfg["enabled"] or no_password(uid) or not take(("лицо", uid)): return say(state="off", hint="")
+    unit = f"hyper-face-{uid}-{os.getpid()}-{next(count)}"; p = None
+    stop = lambda: subprocess.run(["/usr/bin/systemctl", "--no-block", "stop", unit], timeout=10, capture_output=True)
+    def gone():
+        try: c.recv(1, socket.MSG_PEEK)
+        except OSError: pass
+        if p.poll() is None: stop()
+    try:
+        p = subprocess.Popen(["/usr/bin/systemd-run", "--quiet", "--pipe", "--wait", "--collect", f"--unit={unit}", *(x for o in ("DynamicUser=yes", "SupplementaryGroups=video", "ProtectHome=yes", "PrivateNetwork=yes", "NoNewPrivileges=yes", "MemoryMax=1500M", "RuntimeMaxSec=120") for x in ("-p", o)),
+            "-E", "HOME=/tmp", "-E", "HYPERFID_NOEXEC=1", *FID, "verify", "--stdin"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        p.stdin.write(json.dumps({"faces": base64.b64encode(t).decode(), "strict": cfg["strict"]})); p.stdin.close(); threading.Thread(target=gone, daemon=True).start()
+        for l in p.stdout:
+            st, hint = (l.split() + ["", ""])[:2]
+            if st == "ok": misses.pop(uid, None); grant(uid, app)
+            elif st == "fail": misses[uid] = misses.get(uid, 0) + 1
+            say(state=st, hint=hint)
+            if misses.get(uid, 0) >= FACE_TRIES: break
+    finally:
+        busy.discard(("лицо", uid))
+        if p is not None and p.poll() is None: stop()
+
+busy = set()
+def take(key):
+    with lock: free = key not in busy; busy.add(key)
+    return free
+def serve(c):
+    global last
+    uid = -1
+    try:
+        uid = struct.unpack("3i", c.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, 12))[1]; user = pwd.getpwuid(uid).pw_name
+        with lock: peers[uid] = peers.get(uid, 0) + 1; crowd = peers[uid] > PEERS and uid != 0
+        if crowd: return
+        c.settimeout(120); f = c.makefile("rw")
+        say = lambda **k: (f.write(json.dumps(k) + "\n"), f.flush())
+        while line := f.readline(LINE + 1):
+            if len(line) > LINE: return
+            last = time.monotonic(); q = json.loads(line)
+            if not isinstance(q, dict): return
+            cmd, app = q.get("cmd"), str(q.get("app", ""))
+            if cmd == "list": say(apps=apps_of(uid)); continue
+            if cmd == "look": subprocess.run(["/usr/bin/systemctl", "--no-block", "start", "hyper-login-look.service"], timeout=10); say(ok=True); continue
+            if not ID.match(app): say(ok=False); continue
+            if cmd == "auth":
+                if not take(uid): say(ok=False); continue
+                try: ok = pam_ok(user, str(q.get("password", "")))
+                finally: busy.discard(uid)
+                if ok: misses.pop(uid, None); grant(uid, app)
+                say(ok=ok)
+            elif cmd == "face": face_check(uid, app, say, c); say(state="end", hint="")
+            elif cmd == "face-set": say(ok=face_change(uid, q))
+            elif cmd == "forget":
+                with lock: grants.pop((uid, "settings"), None)
+                say(ok=True)
+            elif cmd == "cancel": finish(uid, app, False); say(ok=True)
+            elif cmd == "set":
+                with lock: may = q.get("on") or grants.get((uid, "settings"), 0) > time.monotonic() or no_password(uid)
+                if not may or not isinstance(q.get("on"), bool) or len(apps_of(uid)) > 300: say(ok=False); continue
+                with edit: have = apps_of(uid); save(uid, have + [app] if q.get("on") else [a for a in have if a != app]); remember(uid, app, bool(q.get("on"))); refresh()
+                say(ok=True, deep=bool(targets(app, uid)))
+            else: say(ok=False)
+    except Exception as e: print("запрос", uid, type(e).__name__, flush=True) if not isinstance(e, (OSError, ValueError)) else None
+    finally:
+        with lock:
+            if uid in peers: peers[uid] -= 1
+        c.close()
+
+def tidy():
+    n = 0
+    while True:
+        time.sleep(3); n += 1; now = time.monotonic()
+        with lock: late = [k for k, q in waiting.items() if q and q[0][2] < now]
+        for k in late: finish(*k, False)
+        if n % 20 == 0: refresh(); [running.pop(p, None) for p in list(running) if running[p] != born(p)]
+        if not marks and not any(apps_of(int(f.stem)) for f in STORE.glob("*.json") if f.stem.isdigit()) and now - last > 60 and not busy and not misses and not any(v > now for v in grants.values()): os._exit(0)
+
+if __name__ == "__main__":
+    fan = libc.fanotify_init(0x04 | 0x01, os.O_RDONLY | os.O_CLOEXEC | 0o100000)      # FAN_CLASS_CONTENT | FAN_CLOEXEC
+    if fan < 0: sys.exit("fanotify: " + os.strerror(ctypes.get_errno()))
+    threading.Thread(target=watch, daemon=True).start(); refresh(); threading.Thread(target=face_import, daemon=True).start(); threading.Thread(target=tidy, daemon=True).start()
+    if os.environ.get("LISTEN_FDS") == "1": s = socket.socket(fileno=3)
+    else:
+        Path(SOCK).unlink(missing_ok=True); s = socket.socket(socket.AF_UNIX); s.bind(SOCK); os.chmod(SOCK, 0o666); s.listen(16)
+    while True:
+        try: c = s.accept()[0]
+        except OSError: time.sleep(.2); continue
+        try: threading.Thread(target=serve, args=(c,), daemon=True).start()
+        except RuntimeError: c.close(); time.sleep(.2)

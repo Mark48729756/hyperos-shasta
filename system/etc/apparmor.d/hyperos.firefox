@@ -1,0 +1,23 @@
+abi <abi/4.0>,
+include <tunables/global>
+
+profile hyperos.firefox /usr/lib/firefox/firefox{,-bin} flags=(attach_disconnected,mediate_deleted) {
+  capability,
+  network,
+  mount,
+  remount,
+  umount,
+  pivot_root,
+  unix,
+  signal,
+  ptrace,
+  dbus,
+  userns,
+  mqueue,
+  io_uring,
+  /** mrwlk,
+  /** pix,
+
+  include <abstractions/hyperos-secrets>
+  include if exists <local/hyperos.firefox>
+}

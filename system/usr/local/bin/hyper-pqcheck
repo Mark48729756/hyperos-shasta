@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""Проверка постквантовой криптографии: hyper-pqcheck [--net]"""
+import re, shutil, subprocess, sys
+
+def out(*c):
+    try: return subprocess.run(c, capture_output=True, text=True, timeout=30).stdout
+    except Exception: return ""
+
+def row(ok, text): print(("[ok]  " if ok else "[НЕТ] ") + text); return ok
+
+res = []
+v = out("openssl", "version").strip()
+res.append(row(bool(re.search(r"OpenSSL 3\.(?:[5-9]|\d\d)", v)), f"OpenSSL: {v or 'не найден'} (нужен 3.5+)"))
+res.append(row("ML-KEM-768" in out("openssl", "list", "-kem-algorithms"), "OpenSSL: ML-KEM-768 (обмен ключами)"))
+sig = out("openssl", "list", "-signature-algorithms")
+res.append(row("ML-DSA-65" in sig, "OpenSSL: ML-DSA-65 (подписи)"))
+res.append(row("SLH-DSA" in sig, "OpenSSL: SLH-DSA (хеш-подписи)"))
+if shutil.which("ssh"):
+    res.append(row("mlkem768x25519-sha256" in out("ssh", "-Q", "kex"), "OpenSSH: mlkem768x25519-sha256"))
+if "--net" in sys.argv:
+    r = subprocess.run("echo | openssl s_client -connect cloudflare.com:443 -groups X25519MLKEM768 -brief 2>&1",
+                       shell=True, capture_output=True, text=True, timeout=30).stdout
+    res.append(row("X25519MLKEM768" in r, "TLS 1.3 к cloudflare.com: согласован X25519MLKEM768"))
+print("\nИтог:", "всё на месте" if all(res) else "есть пробелы")
+sys.exit(0 if all(res) else 1)

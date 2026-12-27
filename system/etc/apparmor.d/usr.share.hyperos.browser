@@ -1,0 +1,58 @@
+abi <abi/4.0>,
+include <tunables/global>
+
+profile hyperbrowser flags=(attach_disconnected,complain) {
+  include <abstractions/base>
+  include <abstractions/nameservice>
+  include <abstractions/fonts>
+  include <abstractions/ssl_certs>
+
+  userns,
+  capability sys_admin,
+  capability setpcap,
+  capability setuid,
+  capability setgid,
+  capability sys_chroot,
+  capability dac_override,
+  capability dac_read_search,
+  capability net_admin,
+  mount,
+  umount,
+  pivot_root,
+  network,
+  signal,
+  ptrace,
+  unix,
+
+  /usr/** mrix,
+  /bin/** mrix,
+  /lib/** mr,
+  /lib64/** mr,
+  /sbin/** mrix,
+  /etc/** r,
+  /proc/** r,
+  owner /proc/*/** rw,
+  /sys/devices/** r,
+  /sys/class/** r,
+  /dev/** rw,
+  /run/** rw,
+  owner /run/user/** rwk,
+  /tmp/** rwk,
+  /var/tmp/** rwk,
+
+  owner @{HOME}/Downloads/** rwk,
+  owner @{HOME}/.local/share/hyperbrowser/** rwk,
+  owner @{HOME}/.cache/** rwk,
+
+  deny /etc/shadow* rwklx,
+  deny /etc/gshadow* rwklx,
+  deny /etc/sudoers* rwklx,
+  deny /root/** rwklx,
+  deny /boot/** rwklx,
+  deny /sys/firmware/** rwklx,
+  deny @{HOME}/.ssh/** rwklx,
+  deny @{HOME}/.gnupg/** rwklx,
+  deny @{HOME}/.config/hyperos/** rwklx,
+  deny /usr/** w,
+  deny /etc/** w,
+}

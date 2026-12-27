@@ -1,0 +1,24 @@
+#!/bin/bash
+# hyper-root status | enable | disable
+set -euo pipefail
+source /usr/local/lib/hyperos/rw.sh
+MARK=/var/lib/hyperos/root-enabled
+case "${1:-status}" in
+  status)
+    [ -e "$MARK" ] && echo enabled || echo disabled;;
+  enable)
+    hyper_need_root
+    IFS= read -r PW || true
+    [ "${#PW}" -ge 4 ] || { echo "пароль root обязателен: минимум 4 символа" >&2; exit 2; }
+    export PW
+    do_enable() { printf 'root:%s\n' "$PW" | chpasswd && usermod -U root 2>/dev/null; mkdir -p /var/lib/hyperos && : > /var/lib/hyperos/root-enabled && chmod 644 /var/lib/hyperos/root-enabled; }
+    hyper_persist do_enable
+    unset PW
+    echo "root включён";;
+  disable)
+    hyper_need_root
+    do_disable() { usermod -p '!' root && rm -f /var/lib/hyperos/root-enabled; }
+    hyper_persist do_disable
+    echo "root отключён";;
+  *) echo "использование: hyper-root status|enable|disable" >&2; exit 2;;
+esac

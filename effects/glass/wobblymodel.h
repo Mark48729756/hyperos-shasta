@@ -1,6 +1,6 @@
 /*
-    Wobbly windows physics from KWin 6.6 (src/plugins/wobblywindows): a 4x4 spring grid shaping a Bezier surface.
-    Kept identical so that glass windows move like all others while exposing the displacement of every point.
+    Физика колышущихся окон из KWin 6.6 (src/plugins/wobblywindows): сетка 4x4 на пружинах, форма окна - поверхность Безье.
+    Перенесена один в один, чтобы стеклянные окна колыхались так же, как остальные, а эффект стекла знал, куда сместилась каждая точка.
 
     SPDX-FileCopyrightText: 2008 Cédric Borgese <cedric.borgese@gmail.com>
     SPDX-License-Identifier: GPL-2.0-or-later
@@ -39,7 +39,6 @@ public:
     static constexpr int N = 4;
     using Grid = std::array<QPointF, N * N>;
 
-    // the window was grabbed or (un)maximized
     void begin(const QRectF &g, std::chrono::milliseconds now)
     {
         if (!m_live) {
@@ -58,7 +57,7 @@ public:
         m_rest = -1;
         const int ix = int((cursor.x() - g.x()) / (g.width() / (N - 1)) + 0.5), iy = int((cursor.y() - g.y()) / (g.height() / (N - 1)) + 0.5);
         m_pin[std::clamp(iy * N + ix, 0, N * N - 1)] = true;
-        m_free = {!resize, !resize, !resize, !resize};  // when resizing, an edge wobbles only after it has moved
+        m_free = {!resize, !resize, !resize, !resize};
         m_start = g;
     }
     void moved(const QRectF &g)
@@ -69,7 +68,7 @@ public:
         m_free[3] |= g.bottom() != m_start.bottom();
     }
     void release() { m_moving = false; }
-    void throb(qreal magnitude)  // maximized or restored
+    void throb(qreal magnitude)
     {
         m_moving = false;
         m_rest = -1;
@@ -85,17 +84,16 @@ public:
     }
 
     bool live() const { return m_live; }
-    // advance the time; returns false once the window has settled
     bool advance(const QRectF &g, std::chrono::milliseconds now, const WobblyParams &p)
     {
         using namespace std::chrono_literals;
         if (now - m_clock > 250ms) {
-            m_clock = now - 250ms;  // do not replay time lost to a stall
+            m_clock = now - 250ms;
         }
         while (m_live && now > m_clock) {
             const auto step = std::min(now - m_clock, std::chrono::milliseconds(10));
             m_clock += step;
-            if (m_rest >= 0) {  // almost at rest: ease the remaining offset out
+            if (m_rest >= 0) {
                 m_rest = std::min<qreal>(1, m_rest + step.count() / 160.0);
                 const qreal k = (1 - m_rest) * (1 - m_rest) * (1 + 2 * m_rest);
                 m_origin = grid(g);
@@ -111,7 +109,6 @@ public:
         }
         return m_live;
     }
-    // offsets of the control points from their rest position
     Grid shift() const
     {
         Grid d;
@@ -145,7 +142,6 @@ private:
         }
         return r;
     }
-    // blend every point with its neighbours
     static void smooth(Grid &d)
     {
         Grid r;
@@ -223,9 +219,9 @@ private:
     }
 
     Grid m_origin, m_pos, m_vel, m_left;
-    qreal m_rest = -1;  // 0..1: easing out, -1: still moving
+    qreal m_rest = -1;
     std::array<bool, N * N> m_pin{};
-    std::array<bool, 4> m_free{true, true, true, true};  // top, left, right, bottom
+    std::array<bool, 4> m_free{true, true, true, true};
     QRectF m_start;
     std::chrono::milliseconds m_clock{0};
     bool m_live = false, m_moving = false;

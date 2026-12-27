@@ -1,8 +1,6 @@
 #version 140
-/*
-    SPDX-FileCopyrightText: 2026 Embededly Inc.
-    SPDX-License-Identifier: GPL-2.0-or-later
-*/
+// SPDX-FileCopyrightText: 2026 Embededly Inc.
+// SPDX-License-Identifier: GPL-2.0-or-later
 
 in vec2 texcoord0;
 out vec4 fragColor;
@@ -10,13 +8,13 @@ out vec4 fragColor;
 #include "colormanagement.glsl"
 #include "saturation.glsl"
 
-uniform sampler2D sampler;  // window texture, unit 0
-uniform sampler2D backdrop;  // captured backdrop, unit 1
-uniform vec2  winSize;  // window size, px
-uniform vec4  srcRect;  // captured area in window px: x, y, w, h
+uniform sampler2D sampler;
+uniform sampler2D backdrop;
+uniform vec2  winSize;
+uniform vec4  srcRect;
 uniform float plateOpacity;
-uniform float pxScale;  // device pixels per logical pixel
-uniform vec4  plate;  // plate in window px: x, y, w, h
+uniform float pxScale;
+uniform vec4  plate;
 uniform float radius;
 uniform float strength;
 uniform float bevel;
@@ -26,16 +24,16 @@ uniform float blurPx;
 uniform float specular;
 uniform float satur;
 uniform float tintAlpha;
-uniform float density;  // 0 = clear, 1 = almost solid
+uniform float density;
 uniform int   yInverted;
-uniform int   quality;  // 2 = full, 1 = blur only, 0 = opaque
-uniform vec3  solid;  // plate colour when quality is 0
-uniform float term;  // title bar height of terminal windows, px; 0 elsewhere
-uniform float chain;  // 1 = the backdrop is already blurred
+uniform int   quality;
+uniform vec3  solid;
+uniform float term;
+uniform float chain;
 
 const float HEIGHT = 0.8;
 vec4 gPlate; float gRadius; bool gAdapt = false;
-vec3 gWhite = vec3(1.0);  // white as it currently reaches the screen (darker when dimmed); highlights are derived from it
+vec3 gWhite = vec3(1.0);
 
 float sdf(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r; }
 vec2 sdfN(vec2 p, vec2 b, float r) {
@@ -44,7 +42,6 @@ vec2 sdfN(vec2 p, vec2 b, float r) {
     if (q.x > 0.0 && q.y > 0.0) return s * normalize(q);
     return q.x > q.y ? vec2(s.x, 0.0) : vec2(0.0, s.y);
 }
-// wobble: offsets of the 16 Bezier control points, px, two per vec4
 uniform float wobOn;
 uniform vec4 wob0;
 uniform vec4 wob1;
@@ -57,18 +54,15 @@ uniform vec4 wob7;
 vec2 gShift = vec2(0.0);
 vec3 tap(vec2 f, float lod) {
     vec2 uv = clamp((f + gShift - srcRect.xy) / srcRect.zw, vec2(0.002), vec2(0.998));
-    return textureLod(backdrop, vec2(uv.x, 1.0 - uv.y), lod).rgb;  // the captured frame is stored bottom-up
+    return textureLod(backdrop, vec2(uv.x, 1.0 - uv.y), lod).rgb;
 }
 
-// light blur: four diagonal taps on a sharper mip level
 vec3 soft(vec2 f, float lod) {
     if (chain > 0.5) return tap(f, 0.0);
     float l = max(lod - 1.0, 0.0), r = max(blurPx * 0.62, 0.5);
     return (tap(f + vec2(r, r), l) + tap(f + vec2(-r, r), l) + tap(f + vec2(r, -r), l) + tap(f - vec2(r, r), l)) * 0.25;
 }
 
-// Glass body. Returns a premultiplied colour
-// Marker cells drawn by the client: plate geometry from the very same frame
 vec4 cell(int i) {
     vec2 q = (vec2(floor(winSize.x / pxScale * 0.5) - 8.0 + 4.0 * float(i), winSize.y / pxScale - 3.0)) * pxScale / winSize;
     return floor(texture(sampler, vec2(q.x, yInverted == 1 ? q.y : 1.0 - q.y)) * 255.0 + 0.5);
@@ -76,10 +70,8 @@ vec4 cell(int i) {
 float dec(vec4 c) { return ((c.r * 256.0 + c.g) / 4.0 - 4096.0) * pxScale; }
 bool marked(vec4 c) { return abs(c.b - 173.0) < 1.5 && c.a > 253.0; }
 
-// White labels on top: darken backdrops that are too bright
 vec3 adapt(vec3 c) {
     if (!gAdapt) return c;
-    // the threshold follows the current white level
     vec3 y = vec3(0.2126, 0.7152, 0.0722);
     float l = dot(c, y), p = 0.38 * dot(gWhite, y);
     return l > p ? c * (p + (l - p) * 0.24) / l : c;
@@ -93,7 +85,7 @@ vec4 glass(vec2 P0)
     float d = sdf(p, hs, r);
     float aa = clamp(0.5 - d, 0.0, 1.0);
     if (aa <= 0.0) return vec4(0.0);
-    if (quality < 2 || r < 0.5) {  // square corners: full screen sheet, no rim
+    if (quality < 2 || r < 0.5) {
         float edge = r < 0.5 ? 0.0 : smoothstep(2.0, 0.0, -d) * 0.22;
         vec3 c = quality == 0 ? solid * gWhite : mix(soft(P0, log2(max(blurPx, 1.0))), gWhite, tintAlpha);
         if (quality > 0) c = mix(c, solid * gWhite, density);
@@ -118,7 +110,7 @@ vec4 glass(vec2 P0)
 
     float lod = log2(max(blurPx, 1.0));
     vec3 col = soft(P0 + off, lod);
-    if (t < 1.0) {  // dispersion only at the rim
+    if (t < 1.0) {
         col.r = soft(P0 + off * (1.0 + dispersion), lod).r;
         col.b = soft(P0 + off * (1.0 - dispersion), lod).b;
     }
@@ -140,17 +132,16 @@ vec4 glass(vec2 P0)
     return vec4(col * aa, aa);
 }
 
-// Clear dock icon: refracts the backdrop at the rim, no tint or reflections. b: x, y, size, px
 vec4 lens(vec2 P0, vec3 b) {
     float hs = b.z * 0.5; vec2 p = P0 - b.xy - vec2(hs), q = abs(p) / hs;
     if (q.x >= 1.02 || q.y >= 1.02) return vec4(0.0);
-    vec2 q3 = q * q * q; float f = pow(dot(q3, q) + 1e-6, 0.25), d = (1.0 - f) * hs;  // superellipse of degree 4, matches the icon tile
+    vec2 q3 = q * q * q; float f = pow(dot(q3, q) + 1e-6, 0.25), d = (1.0 - f) * hs;
     float aa = clamp(d + 0.5, 0.0, 1.0);
     if (aa <= 0.0) return vec4(0.0);
     vec2 n = normalize(q3 * vec2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0) + vec2(1e-5));
     float u = 1.0 - clamp(d / (hs * 0.62), 0.0, 1.0);
-    vec2 off = -n * u * u * hs * 0.27;  // towards the centre; 0.27 < 0.62 / 2 keeps the mapping monotonic, so nothing appears twice
-    vec3 c = soft(P0 + off, 0.0); float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));  // same saturation as the dock glass
+    vec2 off = -n * u * u * hs * 0.27;
+    vec3 c = soft(P0 + off, 0.0); float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
     return vec4(clamp(mix(vec3(lum), c, satur), 0.0, 1.0), 1.0) * aa;
 }
 
@@ -160,13 +151,13 @@ void main(void)
 {
     vec2 p01 = vec2(texcoord0.x, yInverted == 1 ? texcoord0.y : 1.0 - texcoord0.y);
     vec4 m0 = cell(0), m4 = cell(4);
-    bool many = abs(m0.b - 179.0) < 1.5 && m0.a > 253.0;  // several plates, five cells each
+    bool many = abs(m0.b - 179.0) < 1.5 && m0.a > 253.0;
     bool mk = (marked(m0) || many) && marked(m4);
-    vec4 lh = cell(5); int lenses = mk && !many && abs(lh.b - 181.0) < 1.5 && lh.a > 253.0 ? int(lh.r) : 0;  // number of clear icons, three cells each
+    vec4 lh = cell(5); int lenses = mk && !many && abs(lh.b - 181.0) < 1.5 && lh.a > 253.0 ? int(lh.r) : 0;
     vec2 lp = p01 * winSize / pxScale, o = vec2(floor(winSize.x / pxScale * 0.5) - 10.0, winSize.y / pxScale - 5.0);
     float hide = many ? 281.0 : lenses > 0 ? 25.0 + 12.0 * float(lenses) : 21.0;
     vec2 tc = texcoord0;
-    if (mk && lp.x > o.x - 1.0 && lp.x < o.x + hide && lp.y > o.y - 1.0)  // hide the marker cells
+    if (mk && lp.x > o.x - 1.0 && lp.x < o.x + hide && lp.y > o.y - 1.0)
         tc.x -= (hide + 3.0) * pxScale / winSize.x;
     vec4 tex = texture(sampler, tc);
     tex = sourceEncodingToNitsInDestinationColorspace(tex);
@@ -175,7 +166,7 @@ void main(void)
     tex = nitsToDestinationEncoding(tex);
 
     gWhite = clamp(nitsToDestinationEncoding(sourceEncodingToNitsInDestinationColorspace(vec4(1.0))).rgb, 0.0, 1.0);
-    if (wobOn > 0.5) {  // sample the backdrop where the pixel really is
+    if (wobOn > 0.5) {
         vec2 a = 1.0 - p01;
         vec4 bx = vec4(a.x * a.x * a.x, 3.0 * a.x * a.x * p01.x, 3.0 * a.x * p01.x * p01.x, p01.x * p01.x * p01.x);
         vec4 by = vec4(a.y * a.y * a.y, 3.0 * a.y * a.y * p01.y, 3.0 * a.y * p01.y * p01.y, p01.y * p01.y * p01.y);
@@ -188,7 +179,7 @@ void main(void)
         gPlate = vec4(dec(m0), dec(cell(1)), dec(cell(2)), dec(cell(3)));
         gRadius = m4.r * pxScale; op = m4.g / 255.0;
     }
-    if (mk && many) {  // the nearest plate wins
+    if (mk && many) {
         vec2 P = p01 * winSize; float best = 1e9; op = 0.0; gAdapt = true;
         for (int i = 0; i < 14; i++) {
             vec4 a = cell(i * 5), e = cell(i * 5 + 4);
@@ -202,16 +193,16 @@ void main(void)
     if (term > 0.5) {
         gAdapt = true;
         vec2 P = p01 * winSize;
-        if (P.y < term) {  // title bar: drop its solid background, keep the buttons and the caption
+        if (P.y < term) {
             vec3 base = texture(sampler, vec2(1.0 - 40.0 * pxScale / winSize.x, tc.y)).rgb, own = texture(sampler, tc).rgb;
             float a = smoothstep(0.05, 0.30, distance(own, base)) * step(3.0 * pxScale, P.x) * step(3.0 * pxScale, P.y) * step(P.x, winSize.x - 3.0 * pxScale);
             vec2 lq = P / pxScale, bc = vec2(24.0 + 28.0 * clamp(floor((lq.x - 24.0) / 28.0 + 0.5), 0.0, 2.0), 18.0), bd = lq - bc;
-            if (lq.x < 94.0) {  // cut the buttons out as exact circles to avoid a fringe
+            if (lq.x < 94.0) {
                 float bl = length(bd);
                 vec2 q = P - (bl > 7.0 ? bd * (1.0 - 7.0 / bl) : vec2(0.0)) * pxScale;
                 tex = vec4(texture(sampler, vec2(q.x / winSize.x, yInverted == 1 ? q.y / winSize.y : 1.0 - q.y / winSize.y)).rgb, 1.0) * clamp((8.7 - bl) * pxScale + 0.5, 0.0, 1.0) * modulation.a;
             } else tex = vec4(gWhite, 1.0) * a * 0.92 * modulation.a;
-            tex += vec4(vec3(18.0, 20.0, 28.0) / 255.0 * gWhite * 0.5, 0.5) * modulation.a * (1.0 - tex.a);  // same tint as the terminal page
+            tex += vec4(vec3(18.0, 20.0, 28.0) / 255.0 * gWhite * 0.5, 0.5) * modulation.a * (1.0 - tex.a);
         }
         vec2 hs = winSize * 0.5;
         tex *= clamp(0.5 - sdf(P - hs, hs, min(radius, min(hs.x, hs.y))), 0.0, 1.0);

@@ -3,7 +3,7 @@
 
 cmake_minimum_required(VERSION 3.20)
 project(hyperdockglass LANGUAGES CXX)
-set(CMAKE_CXX_STANDARD 20)  # required by the KWin 6.6 headers
+set(CMAKE_CXX_STANDARD 20)   # заголовки KWin 6.6 требуют C++20
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(ECM REQUIRED NO_MODULE)
 include(GNUInstallDirs)
@@ -20,7 +20,7 @@ if(NOT CMAKE_LIBRARY_OUTPUT_DIRECTORY)
     set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 endif()
 
-# KWin version as a number: selects the shader profile and the drawWindow() signature
+# версия KWin как число (как в эффекте скругления): от неё зависит имя шейдера (с 6.7 нужен core-профиль) и тип drawWindow
 string(REPLACE "." ";" _v "${KWin_VERSION}")
 list(GET _v 0 _maj)
 list(GET _v 1 _min)
@@ -35,6 +35,15 @@ math(EXPR KWIN_VERNUM "(${_maj} << 16) | (${_min} << 8) | ${_pat}")
 kcoreaddons_add_plugin(hyperdockglass SOURCES hyperdockglass.cpp hyperdockglass.h main.cpp INSTALL_NAMESPACE "kwin/effects/plugins/")
 target_compile_definitions(hyperdockglass PRIVATE KWIN_PLUGIN_VERSION_NUM=${KWIN_VERNUM})
 target_link_libraries(hyperdockglass KWin::kwin KF6::ConfigCore KF6::ConfigGui KF6::CoreAddons Qt6::CorePrivate epoxy::epoxy)
+
+# прокрутка с зажатым колесом: отдельный модуль, чтобы его сбой не задел стекло
+kcoreaddons_add_plugin(hyperscroll SOURCES hyperscroll.cpp INSTALL_NAMESPACE "kwin/plugins")
+target_link_libraries(hyperscroll KWin::kwin KF6::CoreAddons)
+
+# снимки экрана (apps/shot): отдельная программа, которой KWin разрешает снимать
+add_executable(hyper-grab grab.cpp)
+target_link_libraries(hyper-grab Qt6::Core Qt6::Gui Qt6::DBus)
+install(TARGETS hyper-grab DESTINATION lib/hyperos)
 
 install(FILES shaders/hyperdockglass.frag shaders/hyperdockglass_core.frag
     shaders/hyperglass_down.frag shaders/hyperglass_down_core.frag shaders/hyperglass_up.frag shaders/hyperglass_up_core.frag

@@ -1,0 +1,1 @@
+DEBOOTSTRAP_OPTIONS="--include=gnupg,gpgv,ubuntu-keyring"

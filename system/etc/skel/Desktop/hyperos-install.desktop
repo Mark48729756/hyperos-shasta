@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install HyperOS
+Name[ru]=Установить HyperOS
+Exec=/usr/local/bin/hyper-install
+Icon=/usr/share/hyperos/logo-512.png
+Terminal=false
+Categories=System;

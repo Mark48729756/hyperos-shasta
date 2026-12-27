@@ -4,7 +4,7 @@
         "Description": "Liquid glass for HyperDock: refraction of the real windows behind the dock",
         "EnabledByDefault": true,
         "Id": "hyperdockglass",
-        "License": "GPL-2.0-or-later",
+        "License": "GPL",
         "Name": "HyperOS Dock Glass",
         "ServiceTypes": ["KWin/Effect"],
         "Version": "1.0"

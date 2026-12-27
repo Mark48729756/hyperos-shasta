@@ -1,0 +1,2 @@
+// после установки/обновления пакетов (в т.ч. темы звуков Ocean) возвращаем звуки HyperOS
+DPkg::Post-Invoke { "[ -x /usr/local/bin/hyper-sounds ] && /usr/local/bin/hyper-sounds || true"; };

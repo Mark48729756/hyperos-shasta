@@ -1,0 +1,36 @@
+{
+  "policies": {
+    "DisableAppUpdate": true,
+    "DontCheckDefaultBrowser": true,
+    "DisableTelemetry": true,
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": "",
+    "NoDefaultBookmarks": false,
+    "Homepage": {
+      "URL": "https://www.google.com",
+      "StartPage": "homepage"
+    },
+    "Preferences": {
+      "browser.shell.checkDefaultBrowser": false,
+      "widget.use-xdg-desktop-portal.file-picker": 1,
+      "widget.use-xdg-desktop-portal.settings": 1,
+      "browser.theme.toolbar-theme": 2,
+      "browser.theme.content-theme": 2,
+      "layout.css.prefers-color-scheme.content-override": 2,
+      "media.ffmpeg.vaapi.enabled": true,
+      "browser.tabs.inTitlebar": 1,
+      "toolkit.legacyUserProfileCustomizations.stylesheets": true
+    },
+    "HttpsOnlyMode": "enabled",
+    "EnableTrackingProtection": {
+      "Value": true,
+      "Cryptomining": true,
+      "Fingerprinting": true,
+      "EmailTracking": true
+    },
+    "DisableFirefoxStudies": true,
+    "PopupBlocking": {
+      "Default": true
+    }
+  }
+}

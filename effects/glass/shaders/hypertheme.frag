@@ -1,9 +1,5 @@
-/*
-    SPDX-FileCopyrightText: 2026 Embededly Inc.
-    SPDX-License-Identifier: GPL-2.0-or-later
-*/
-
-// Dissolves the snapshot of the old look; mixed.x: whole screen, mixed.y: top bar, bar: its share of the height
+// SPDX-FileCopyrightText: 2026 Embededly Inc.
+// SPDX-License-Identifier: GPL-2.0-or-later
 uniform sampler2D sampler;
 uniform vec2 mixed;
 uniform float bar;

@@ -24,7 +24,7 @@ struct HyperLampAnimation
 {
     EffectWindowVisibleRef visibleRef;
     TimeLine timeLine;
-    QRect icon;  // fixed at the start: the dock may move its icons meanwhile
+    QRect icon;
     std::chrono::milliseconds last{0}, clock{0};
     int frames = 0;
     void advance(std::chrono::milliseconds now);
@@ -66,7 +66,7 @@ private:
         QString id;
         QString exec;
         QRect rect;
-        QStringList windows;  // ids of the windows of this application
+        QStringList windows;
     };
     QList<HyperIcon> m_icons;
     std::chrono::milliseconds m_duration;

@@ -1,0 +1,6 @@
+#!/bin/sh
+lb config \
+    --architectures amd64 \
+    --distribution resolute \
+    --archive-areas "main restricted universe multiverse" \
+    "${@}"

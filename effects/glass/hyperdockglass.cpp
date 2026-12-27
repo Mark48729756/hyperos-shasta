@@ -1,7 +1,5 @@
-/*
-    SPDX-FileCopyrightText: 2026 Embededly Inc.
-    SPDX-License-Identifier: GPL-2.0-or-later
-*/
+// SPDX-FileCopyrightText: 2026 Embededly Inc.
+// SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "hyperdockglass.h"
 
@@ -35,7 +33,6 @@
 #include <cmath>
 #include <utility>
 
-// KWin 6.5+ passes a Region in device coordinates, earlier versions a QRegion
 #if KWIN_EFFECT_API_VERSION >= 237
 #define HDG_PAINT(d) (d).devicePaint
 #else
@@ -48,7 +45,6 @@
 #define HDG_DONE(call) do { call; return; } while (0)
 #endif
 
-// Y axis direction when rendering into our own textures
 #define HDG_FLIP false
 
 namespace KWin
@@ -72,19 +68,23 @@ HyperDockGlassEffect::HyperDockGlassEffect()
 {
     reconfigure(ReconfigureAll);
     loadShader();
-    // Clients replace the file atomically (rename), so watch the directory. No polling.
     m_watcher.addPath(runtimeDir());
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, &HyperDockGlassEffect::loadPlates);
     connect(effects, &EffectsHandler::windowAdded, this, &HyperDockGlassEffect::claimAnimations);
     connect(effects, &EffectsHandler::windowAdded, this, &HyperDockGlassEffect::opened);
     connect(effects, &EffectsHandler::windowClosed, this, &HyperDockGlassEffect::closed);
     connect(effects, &EffectsHandler::windowDeleted, this, [this](EffectWindow *w) {
-        if (const auto it = m_backdrops.find(shelf(w, QStringLiteral("konsole"))); it != m_backdrops.end()) {
-            effects->makeOpenGLContextCurrent();
-            m_backdrops.erase(it);
+        const QString mine = QLatin1Char('@') + QString::number(quintptr(w), 16);
+        for (auto it = m_backdrops.begin(); it != m_backdrops.end();) {
+            if (it->first.endsWith(mine)) {
+                effects->makeOpenGLContextCurrent();
+                it = m_backdrops.erase(it);
+            } else {
+                ++it;
+            }
         }
+        m_pids.remove(w);
         m_areas.remove(w); m_asked.remove(w); m_above.remove(w); m_dirty.remove(w); m_own.remove(w); m_wob.erase(w); touchAll(); });
-    // The window set changed, so the content behind the glass may have changed too
     connect(effects, &EffectsHandler::windowAdded, this, &HyperDockGlassEffect::touchAll);
     connect(effects, &EffectsHandler::windowClosed, this, &HyperDockGlassEffect::touchAll);
     connect(effects, &EffectsHandler::stackingOrderChanged, this, &HyperDockGlassEffect::touchAll);
@@ -101,7 +101,7 @@ HyperDockGlassEffect::HyperDockGlassEffect()
     QFile::remove(runtimeDir() + QStringLiteral("/hyperos-theme-hold"));
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, &HyperDockGlassEffect::themeSignal);
     m_themeGuard.setSingleShot(true);
-    connect(&m_themeGuard, &QTimer::timeout, this, [this] {  // The theme switcher never reported completion: do not leave the screen frozen
+    connect(&m_themeGuard, &QTimer::timeout, this, [this] {
         QFile::remove(runtimeDir() + QStringLiteral("/hyperos-theme-hold"));
         themeSignal();
     });
@@ -110,7 +110,7 @@ HyperDockGlassEffect::HyperDockGlassEffect()
 
 HyperDockGlassEffect::~HyperDockGlassEffect()
 {
-    const auto last = std::exchange(m_wob, {});  // release closing windows while the effect is still intact
+    const auto last = std::exchange(m_wob, {});
     effects->makeOpenGLContextCurrent();
     m_backdrops.clear();
     m_shader.reset();
@@ -120,7 +120,6 @@ HyperDockGlassEffect::~HyperDockGlassEffect()
     m_veil.reset();
 }
 
-// hyper-appearance creates hyperos-theme-hold before switching the theme and removes it when repainting is done
 void HyperDockGlassEffect::themeSignal()
 {
     const bool hold = QFile::exists(runtimeDir() + QStringLiteral("/hyperos-theme-hold"));
@@ -160,10 +159,9 @@ void HyperDockGlassEffect::themeFrame(const RenderTarget &renderTarget, const Re
         if (!old.tex || !old.fbo->valid() || !old.fbo->blitFromRenderTarget(renderTarget, viewport, Rect(area.toAlignedRect()), Rect(QRect(QPoint(0, 0), px)))) {
             old = Level{};
         }
-        return;  // the old look is still on screen
+        return;
     }
     const auto ease = [](qreal t) { t = std::clamp(t, 0.0, 1.0); return t * t * (3 - 2 * t); };
-    // Dark icons fading to white pass through the background colour; keep that moment short in the top bar
     const qreal bar = screen ? effects->clientArea(MaximizeArea, screen, effects->currentDesktop()).top() - area.top() : 0;
     ShaderManager::instance()->pushShader(m_veil.get());
     QMatrix4x4 m = viewport.projectionMatrix();
@@ -190,7 +188,6 @@ bool HyperDockGlassEffect::supported()
 
 QString HyperDockGlassEffect::glassKey(const EffectWindow *w)
 {
-    // The dock owns other windows as well (menu, dragged icon). Only the main one is glass; match it by title.
     static const std::pair<QLatin1String, QLatin1String> known[] = {
         {QLatin1String("hyperdock"), QLatin1String("HyperDock")},
         {QLatin1String("hypercontrol"), QLatin1String("HyperControl")},
@@ -202,7 +199,7 @@ QString HyperDockGlassEffect::glassKey(const EffectWindow *w)
         {QLatin1String("hyperphotos"), QLatin1String()},
         {QLatin1String("hyperstore"), QLatin1String()},
         {QLatin1String("hypernotes"), QLatin1String()},
-        {QLatin1String("hyperword"), QLatin1String("\u0001")},  // main window only: the caption ends with HyperWord
+        {QLatin1String("hyperword"), QLatin1String("\u0001")},
         {QLatin1String("hyperfinder"), QLatin1String()},
         {QLatin1String("hyperdeb"), QLatin1String()},
         {QLatin1String("hyperinstaller"), QLatin1String()},
@@ -210,10 +207,10 @@ QString HyperDockGlassEffect::glassKey(const EffectWindow *w)
         {QLatin1String("hypertasks"), QLatin1String()},
         {QLatin1String("hypergate"), QLatin1String()},
         {QLatin1String("hyperpdf"), QLatin1String()},
-        {QLatin1String("hypercalc"), QLatin1String()},  // single window, any caption
+        {QLatin1String("hypercalc"), QLatin1String()},
     };
     const QString cls = w->windowClass();
-    if (cls.contains(QLatin1String("konsole"), Qt::CaseInsensitive)) {  // Third-party client: derive the plate from the window itself
+    if (cls.contains(QLatin1String("konsole"), Qt::CaseInsensitive)) {
         return w->isNormalWindow() && !w->isDialog() ? QStringLiteral("konsole") : QString();
     }
     for (const auto &[key, title] : known) {
@@ -239,7 +236,6 @@ void HyperDockGlassEffect::reconfigure(ReconfigureFlags)
     m_tintAlpha = g.readEntry("TintAlpha", 0.07);
     m_quality = std::clamp(g.readEntry("Quality", 2), 0, 2);
     m_density = std::clamp(g.readEntry("Density", 0.5), 0.0, 1.0);
-    // Follow the settings of the stock wobbly windows effect
     const KConfigGroup wg(cfg, QStringLiteral("Effect-wobblywindows"));
     m_wobParams = WobblyParams::level(wg.readEntry("WobblynessLevel", 0));
     if (wg.readEntry("AdvancedMode", false) || wg.readEntry("Settings", QStringLiteral("Auto")) == QLatin1String("Custom")) {
@@ -277,7 +273,7 @@ void HyperDockGlassEffect::loadShader()
     m_up = pass(QStringLiteral("hyperglass_up"));
     m_veil = pass(QStringLiteral("hypertheme"));
     if (!m_shader) {
-        qCritical() << "HyperDockGlass: failed to load shader" << path;
+        qCritical() << "HyperDockGlass: шейдер не загрузился:" << path;
     }
 }
 
@@ -300,8 +296,26 @@ void HyperDockGlassEffect::loadPlates()
             next.insert(key, p);
         }
     }
+    const auto own = QDir(runtimeDir()).entryList({QStringLiteral("hyperos-glass-*.*.json")}, QDir::Files);
+    for (const QString &name : own) {
+        const QString key = name.mid(14, name.size() - 14 - 5);
+        QFile f(runtimeDir() + QLatin1Char('/') + name);
+        if (!QFile::exists(QStringLiteral("/proc/") + key.section(QLatin1Char('.'), -1)) || !f.open(QIODevice::ReadOnly)) {
+            continue;
+        }
+        const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
+        Plate p;
+        p.rect = QRectF(o.value(QStringLiteral("x")).toDouble(), o.value(QStringLiteral("y")).toDouble(),
+                        o.value(QStringLiteral("w")).toDouble(), o.value(QStringLiteral("h")).toDouble());
+        p.radius = o.value(QStringLiteral("r")).toDouble(28);
+        p.opacity = o.value(QStringLiteral("o")).toDouble(1);
+        p.blur = o.value(QStringLiteral("b")).toDouble(0);
+        if (p.rect.isValid()) {
+            next.insert(key, p);
+        }
+    }
     Plate term;
-    term.rect = QRectF(0, 0, 1, 1);  // the real size is filled in by plateOf()
+    term.rect = QRectF(0, 0, 1, 1);
     next.insert(QStringLiteral("konsole"), term);
     bool changed = next.size() != m_plates.size();
     for (auto it = next.cbegin(); !changed && it != next.cend(); ++it) {
@@ -312,7 +326,7 @@ void HyperDockGlassEffect::loadPlates()
         return;
     }
     m_plates = next;
-    const auto windows = effects->stackingOrder();  // a window may be mapped before its plate arrives
+    const auto windows = effects->stackingOrder();
     for (EffectWindow *w : windows) {
         if (!glassKey(w).isEmpty()) {
             w->addRepaintFull();
@@ -325,29 +339,42 @@ void HyperDockGlassEffect::loadPlates()
     }
 }
 
+static bool several(const QString &key)
+{
+    static const QSet<QString> many{QStringLiteral("hyperfinder"), QStringLiteral("hyperpdf"), QStringLiteral("hyperphotos"), QStringLiteral("hypernotes"), QStringLiteral("hyperword"), QStringLiteral("hyperabout"), QStringLiteral("hyperdeb"), QStringLiteral("hyperinstaller"), QStringLiteral("hypergate")};
+    return many.contains(key);
+}
+
 HyperDockGlassEffect::Plate HyperDockGlassEffect::plateOf(const EffectWindow *w, const QString &key) const
 {
     Plate p = m_plates.value(key);
+    if (several(key)) {
+        if (!w->isDeleted() && !m_pids.contains(w)) {
+            m_pids.insert(w, w->pid());
+        }
+        const auto it = m_plates.constFind(key + QLatin1Char('.') + QString::number(m_pids.value(w)));
+        if (it != m_plates.cend()) {
+            p = it.value();
+        }
+    }
     if (key == QLatin1String("konsole")) {
         const QRectF f = w->frameGeometry(), a = effects->clientArea(MaximizeArea, w);
         p.rect = QRectF(QPointF(0, 0), f.size());
-        p.blur = 8;  // small text on top needs a stronger blur
+        p.blur = 8;
         p.radius = w->isFullScreen() || f.contains(a) ? 0 : 20;
     }
     return p;
 }
 
-// There may be several terminal windows, each with its own backdrop. Key them by address: this also runs for
-// deleted windows, which must not be queried.
 static QString shelf(const EffectWindow *w, const QString &key)
 {
-    return key == QLatin1String("konsole") ? key + QString::number(quintptr(w), 16) : key;
+    return key == QLatin1String("konsole") || several(key) ? key + QLatin1Char('@') + QString::number(quintptr(w), 16) : key;
 }
 
 HyperDockGlassEffect::Backdrop *HyperDockGlassEffect::ensureBackdrop(const QString &key, const QSize &size)
 {
     Backdrop &b = m_backdrops[key];
-    if (size.isEmpty()) {  // lookup only
+    if (size.isEmpty()) {
         return b.tex ? &b : nullptr;
     }
     if (b.tex && b.tex->size() == size) {
@@ -371,14 +398,11 @@ HyperDockGlassEffect::Backdrop *HyperDockGlassEffect::ensureBackdrop(const QStri
     return &b;
 }
 
-// Dual Kawase blur: downsample the backdrop through a chain and upsample it back. The result is kept until
-// the backdrop changes, so animations inside the window do not recompute it.
 bool HyperDockGlassEffect::blurChain(Backdrop *b, qreal radius)
 {
     if (!m_down || !m_up) {
         return false;
     }
-    // A light blur (dock) resolves to full size to avoid visible steps on text; a strong one is fine at half size.
     const int n = std::clamp(int(std::lround(std::log2(std::max<qreal>(radius, 2) / 1.6))), 1, 5);
     const float offset = std::clamp(float(radius / std::pow(2.0, n)), 1.0f, 2.0f);
     const bool sharp = radius < 9;
@@ -447,8 +471,6 @@ bool HyperDockGlassEffect::blurChain(Backdrop *b, qreal radius)
     return true;
 }
 
-// Our windows animate their own opening and closing. Take the grab roles so that scale or glide
-// do not render them without the glass in the meantime.
 void HyperDockGlassEffect::claimAnimations(EffectWindow *w)
 {
     const QString cls = w->windowClass().toLower();
@@ -456,7 +478,6 @@ void HyperDockGlassEffect::claimAnimations(EffectWindow *w)
     for (const auto *n : {"hyperdock", "hypercontrol", "hyperspotlight", "hypershot", "hypermenu", "hypersettings", "hypermusic", "hyperphotos", "hyperstore", "hypercalc", "hypernotes", "hyperword", "hyperfinder", "hyperdeb", "hyperinstaller", "hyperabout", "hypertasks", "hypergate", "hyperpdf", "konsole"}) {
         ours |= cls.contains(QLatin1String(n));
     }
-    // dialogs are not glass and use the regular KWin animations
     if (ours && glassKey(w).isEmpty() && w->isDialog()) {
         return;
     }
@@ -467,7 +488,6 @@ void HyperDockGlassEffect::claimAnimations(EffectWindow *w)
     }
 }
 
-// Small plates are refreshed as a whole, full screen ones only around the change
 Rect HyperDockGlassEffect::near(const EffectWindow *w, const Region &changed, const Rect &area) const
 {
     const qreal blur = plateOf(w, glassKey(w)).blur;
@@ -478,8 +498,6 @@ Rect HyperDockGlassEffect::near(const EffectWindow *w, const Region &changed, co
     return Rect(QRect(changed.intersected(area).boundingRect()).adjusted(-g, -g, g, g)) & area;
 }
 
-// A wobbling window is drawn away from its nominal position while the backdrop is captured underneath it.
-// Drive the wobble here so that the shader knows where each point really ends up.
 void HyperDockGlassEffect::steady()
 {
     if (m_steadyAge.isValid() && m_steadyAge.elapsed() < 1000) {
@@ -487,7 +505,7 @@ void HyperDockGlassEffect::steady()
     }
     m_steadyAge.start();
     Effect *wobbly = effects->findEffect(QStringLiteral("wobblywindows"));
-    m_wobblyOn = wobbly != nullptr;  // global switch in System Settings
+    m_wobblyOn = wobbly != nullptr;
     if (!wobbly) {
         return;
     }
@@ -506,7 +524,6 @@ static bool canWobble(const QString &key)
     return movable.contains(key);
 }
 
-// Create the state before the first frame, otherwise the window flashes at full size
 void HyperDockGlassEffect::opened(EffectWindow *w)
 {
     const QString key = glassKey(w);
@@ -515,8 +532,8 @@ void HyperDockGlassEffect::opened(EffectWindow *w)
     }
     Wobble &b = m_wob[w];
     b.seen = b.live = true;
-    b.age = key == QLatin1String("hypercalc") ? 1 : 0;  // the calculator has its own opening animation
-    b.drawn = b.age > 0 || w->isWaylandClient();  // Wayland windows are mapped with content, X11 ones start empty
+    b.age = key == QLatin1String("hypercalc") ? 1 : 0;
+    b.drawn = b.age > 0 || w->isWaylandClient();
     b.since.start();
     if (!b.drawn) {
         connect(w, &EffectWindow::windowDamaged, this, [this](EffectWindow *x) {
@@ -527,7 +544,6 @@ void HyperDockGlassEffect::opened(EffectWindow *w)
     }
 }
 
-// Keep the closed window for a moment to shrink and fade it together with the glass
 void HyperDockGlassEffect::closed(EffectWindow *w)
 {
     const QString key = glassKey(w);
@@ -550,7 +566,7 @@ void HyperDockGlassEffect::wobble(EffectWindow *w, const QString &key, std::chro
     const QRectF f = w->frameGeometry();
     if (!b.seen) {
         b.seen = true;
-        b.age = 1;  // the window was open before the effect was loaded
+        b.age = 1;
     } else if (b.closing) {
         b.out += dt;
     } else if (b.drawn || b.since.elapsed() > 1500) {
@@ -571,7 +587,7 @@ void HyperDockGlassEffect::wobble(EffectWindow *w, const QString &key, std::chro
     b.held = held;
     b.live = b.model.live() || b.busy();
     b.shift = b.model.live() ? b.model.shift() : WobblyModel::Grid{};
-    if (b.busy()) {  // grow from the centre with an ease-out; shrink slightly when closing
+    if (b.busy()) {
         const qreal t = b.closing ? std::min(1.0, b.out / CloseTime) : 1 - b.age / OpenTime, k = b.closing ? -0.06 * t * (2 - t) : -0.07 * t * t * t;
         for (int y = 0; y < WobblyModel::N; ++y) {
             for (int x = 0; x < WobblyModel::N; ++x) {
@@ -600,7 +616,7 @@ void HyperDockGlassEffect::maximized(EffectWindow *w)
 
 void HyperDockGlassEffect::postPaintScreen()
 {
-    std::vector<EffectWindowDeletedRef> done;  // dropping a reference erases its entry in m_wob, so do it after the loop
+    std::vector<EffectWindowDeletedRef> done;
     for (auto &[w, b] : m_wob) {
         if (!b.live) {
             continue;
@@ -653,10 +669,9 @@ void HyperDockGlassEffect::touchAll()
 qreal HyperDockGlassEffect::blurRadius(const Plate &p) const
 {
     const qreal base = p.blur > 0 ? p.blur : m_quality == 1 ? 8.0 : m_blurPx;
-    if (base >= 20) {  // full screen sheet: not affected by the density setting
+    if (base >= 20) {
         return base;
     }
-    // Higher density scatters the backdrop more and keeps labels readable
     return std::min(19.0, base * (m_density <= 0.5 ? 0.4 + 1.2 * m_density : 1.0 + 6.0 * (m_density - 0.5)));
 }
 
@@ -665,11 +680,9 @@ void HyperDockGlassEffect::prePaintScreen(ScreenPrePaintData &data, std::chrono:
     m_above.clear();
     if (isActive() && m_quality > 0) {
         steady();
-        // The window has moved but the plate position is one frame old: update it now and repaint
-        // everything underneath, otherwise a stale backdrop trails behind.
         const qreal dt = std::clamp(qreal((presentTime - m_wobTime).count()), 1.0, 34.0) / 1000.0;
         m_wobTime = presentTime;
-        for (auto &[w, b] : m_wob) {  // no plate from the client yet
+        for (auto &[w, b] : m_wob) {
             if (!m_areas.contains(w) && b.live) {
                 wobble(const_cast<EffectWindow *>(w), glassKey(w), presentTime, dt);
                 data.paint += Rect(w->frameGeometry().toAlignedRect());
@@ -699,11 +712,9 @@ void HyperDockGlassEffect::prePaintScreen(ScreenPrePaintData &data, std::chrono:
                 m_theme = Theme::Idle;
             }
         }
-        data.paint += Rect(effects->virtualScreenGeometry());  // the snapshot covers the whole screen
+        data.paint += Rect(effects->virtualScreenGeometry());
     }
     effects->prePaintScreen(data, presentTime);
-    // Some effects request repaints on the screen directly, bypassing windows. The rim samples pixels next to
-    // the plate, so refresh the whole plate when anything nearby changes.
     if (isActive() && m_quality > 0) {
         for (auto it = m_areas.cbegin(); it != m_areas.cend(); ++it) {
             const Rect area(it.value().toAlignedRect());
@@ -721,18 +732,16 @@ void HyperDockGlassEffect::prePaintWindow(RenderView *view, EffectWindow *w, Win
         const QString key = glassKey(w);
         if (!key.isEmpty() && m_plates.contains(key)) {
             const qreal rr = reach(w);
-            m_areas[w] = plateOf(w, key).rect.translated(w->frameGeometry().topLeft()).adjusted(-rr, -rr, rr, rr);  // including the margin sampled by the rim
+            m_areas[w] = plateOf(w, key).rect.translated(w->frameGeometry().topLeft()).adjusted(-rr, -rr, rr, rr);
         } else if (!key.isEmpty()) {
             m_areas.remove(w);
         }
         if (const Wobble *b = wob(w); b && b->live) {
             data.setTransformed();
             if (b->busy()) {
-                data.setTranslucent();  // let KWin paint what is behind
+                data.setTranslucent();
             }
         }
-        // Windows are visited bottom to top. When something below the glass changes, refresh the glass as well:
-        // the rim samples pixels beside the plate. Windows above it do not matter.
         for (auto it = m_areas.cbegin(); it != m_areas.cend(); ++it) {
             const qreal blur = plateOf(it.key(), glassKey(it.key())).blur;
             const Rect dr(deviceRect(view, it.value()));
@@ -740,21 +749,21 @@ void HyperDockGlassEffect::prePaintWindow(RenderView *view, EffectWindow *w, Win
                 continue;
             }
             if (it.key() != w && (HDG_PAINT(data).intersects(dr) || (data.mask & PAINT_WINDOW_TRANSFORMED))) {
-                m_dirty.insert(it.key());  // content below changed, recapture
+                m_dirty.insert(it.key());
             }
             if (!HDG_PAINT(data).intersects(dr)) {
                 continue;
             }
             if (blur < 20) {
                 HDG_PAINT(data) += dr;
-            } else if (it.key() != w) {  // full screen sheet: only the area around the change
+            } else if (it.key() != w) {
                 const int g = std::lround((margin() + 2 * blur) * view->scale());
                 HDG_PAINT(data) += Rect(QRect(HDG_PAINT(data).intersected(dr).boundingRect()).adjusted(-g, -g, g, g)) & dr;
             }
         }
         if (!key.isEmpty()) {
             m_above.insert(w);
-            auto &own = m_own[w];  // damage caused by the window itself in recent frames (buffer age repairs)
+            auto &own = m_own[w];
             own.prepend(HDG_PAINT(data));
             own.resize(std::min<qsizetype>(own.size(), 5));
         }
@@ -762,7 +771,6 @@ void HyperDockGlassEffect::prePaintWindow(RenderView *view, EffectWindow *w, Win
     effects->prePaintWindow(view, w, data, presentTime);
 }
 
-// Everything repainted in this frame, including buffer repairs and the cursor area
 void HyperDockGlassEffect::paintScreen(const RenderTarget &renderTarget, const RenderViewport &viewport, int mask, const Region &region, LogicalOutput *screen)
 {
     m_fresh = region;
@@ -771,13 +779,11 @@ void HyperDockGlassEffect::paintScreen(const RenderTarget &renderTarget, const R
     if (m_theme != Theme::Idle || !m_old.empty()) {
         themeFrame(renderTarget, viewport, screen);
     }
-    // The plate was only partially repainted: request a full refresh with the next frame
     if (isActive() && m_quality > 0) {
         for (auto it = m_areas.cbegin(); it != m_areas.cend(); ++it) {
             const Rect dev(viewport.mapToDeviceCoordinatesAligned(RectF(it.value() & QRectF(viewport.renderRect()))));
             const QRect hit = region.intersected(dev).boundingRect();
             if (plateOf(it.key(), glassKey(it.key())).blur < 20 && (hit.width() > 80 || hit.height() > 80) && !region.contains(dev)) {
-                // ask once: a plate covered by an opaque window never gets a full repaint
                 if (!m_asked.contains(it.key())) {
                     m_asked.insert(it.key());
                     effects->addRepaint(it.value().toAlignedRect());
@@ -787,10 +793,11 @@ void HyperDockGlassEffect::paintScreen(const RenderTarget &renderTarget, const R
             }
         }
     }
+#ifdef HDG_DUMP
+    dumpFrame(viewport, region);
+#endif
 }
 
-// Capture here rather than in drawWindow(): this is called with the real screen even while the window is
-// redirected by another effect.
 void HyperDockGlassEffect::paintWindow(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &region, WindowPaintData &data)
 {
     if (isActive() && m_quality > 0) {
@@ -802,7 +809,7 @@ void HyperDockGlassEffect::paintWindow(const RenderTarget &renderTarget, const R
         if (!key.isEmpty() && m_plates.value(key).rect.isValid()) {
             capture(renderTarget, viewport, w, key, region);
             if ((mask & PAINT_WINDOW_TRANSFORMED) && !(b && b->live)) {
-                Q_EMIT w->windowDamaged(w);  // effects that deform the window cache its texture; have it updated
+                Q_EMIT w->windowDamaged(w);
             }
         }
     }
@@ -813,7 +820,6 @@ void HyperDockGlassEffect::capture(const RenderTarget &renderTarget, const Rende
 {
     const Plate plate = plateOf(w, key);
     const qreal s = viewport.scale(), m = reach(w);
-    // extra margin: rays at the rim reach outside the plate
     const QRect srcI = (plate.rect.translated(w->frameGeometry().topLeft()).adjusted(-m, -m, m, m) & QRectF(viewport.renderRect())).toAlignedRect();
     const QSize px(std::lround(srcI.width() * s), std::lround(srcI.height() * s));
     if (px.width() < 8 || px.height() < 8) {
@@ -823,15 +829,13 @@ void HyperDockGlassEffect::capture(const RenderTarget &renderTarget, const Rende
     if (!bd) {
         return;
     }
-    // A clean backdrop exists only where this frame has been repainted. Elsewhere the buffer still holds the
-    // previous frame, already with the glass and possibly the cursor. The region is clipped to the window,
-    // so use the frame region outside of it.
     const Rect full(viewport.mapToDeviceCoordinatesAligned(Rect(srcI)));
     const Rect own(viewport.mapToDeviceCoordinatesAligned(RectF(w->frameGeometry())));
-    // Only the window itself changed: the blurred backdrop is still valid.
-    // KWin dims the image when the brightness changes, so a backdrop captured before that no longer matches
     const auto color = renderTarget.colorDescription();
     bool relit = !bd->color || !color || !(*bd->color == *color);
+#ifdef HDG_DUMP
+    relit = relit && !QFile::exists(QStringLiteral("/tmp/kt/norelit"));
+#endif
     if (bd->src == srcI && !m_dirty.contains(w) && !relit) {
         Region other = m_fresh & full;
         for (const Region &r : m_own.value(w)) {
@@ -841,7 +845,6 @@ void HyperDockGlassEffect::capture(const RenderTarget &renderTarget, const Rende
             return;
         }
     }
-    // Behind a strongly blurred sheet eight updates per second are enough
     if (!relit && plate.blur >= 20 && bd->src == srcI && bd->age.isValid() && bd->age.elapsed() < 120) {
         m_dirty.insert(w);
         if (!m_later.isActive()) {
@@ -859,7 +862,6 @@ void HyperDockGlassEffect::capture(const RenderTarget &renderTarget, const Rende
         copied = bd->fbo->blitFromRenderTarget(renderTarget, viewport, Rect(srcI), whole);
         bd->src = srcI;
     } else if (bd->src != srcI || relit) {
-        // The window moved but the frame is only partially fresh: take it as is and request one clean frame
         copied = bd->fbo->blitFromRenderTarget(renderTarget, viewport, Rect(srcI), whole);
         bd->src = srcI;
         effects->addRepaint(srcI);
@@ -910,11 +912,10 @@ void HyperDockGlassEffect::drawWindow(
     const QRectF frame = w->frameGeometry();
     Backdrop *bd = ensureBackdrop(shelf(w, key), QSize());
     const bool ready = bd && !bd->src.isNull();
-    const int quality = ready ? m_quality : 0;  // no backdrop yet: draw a solid plate
+    const int quality = ready ? m_quality : 0;
     const bool chained = ready && !bd->chain.empty();
     const qreal radius = blurRadius(plate) * s;
 
-    // Draw the window with our shader, backdrop bound to texture unit 1
     redirect(w);
     setShader(w, m_shader.get());
     glActiveTexture(GL_TEXTURE1);
@@ -926,12 +927,10 @@ void HyperDockGlassEffect::drawWindow(
     ShaderManager::instance()->pushShader(m_shader.get());
     m_shader->setUniform("backdrop", 1);
     const QRectF &pr = plate.rect;
-    // The capture is tied to its screen position, sample it at the same place
     const QRectF have = ready ? QRectF(bd->src) : frame;
     m_shader->setUniform("winSize", QVector2D(frame.width() * s, frame.height() * s));
     m_shader->setUniform("srcRect", QVector4D((have.x() - frame.x()) * s, (have.y() - frame.y()) * s, have.width() * s, have.height() * s));
     m_shader->setUniform("plate", QVector4D(pr.x() * s, pr.y() * s, pr.width() * s, pr.height() * s));
-    // Control point offsets: the shader samples the backdrop where the pixel really is
     const Wobble *wob = this->wob(w);
     const bool bent = wob && wob->live;
     m_shader->setUniform("wobOn", bent ? 1.0f : 0.0f);
@@ -957,7 +956,7 @@ void HyperDockGlassEffect::drawWindow(
     m_shader->setUniform("pxScale", float(s));
     m_shader->setUniform("specular", m_specular);
     m_shader->setUniform("satur", m_saturation);
-    const bool sheet = plate.radius < 0.5;  // full screen sheet
+    const bool sheet = plate.radius < 0.5;
     m_shader->setUniform("tintAlpha", sheet ? m_tintAlpha : m_tintAlpha * std::min(1.0f, m_density * 2));
     m_shader->setUniform("density", sheet ? 0.0f : std::max(0.0f, m_density - 0.5f) * 1.76f);
 #if KWIN_EFFECT_API_VERSION >= 237 && KWIN_PLUGIN_VERSION_NUM >= QT_VERSION_CHECK(6, 7, 90)
@@ -979,6 +978,31 @@ void HyperDockGlassEffect::drawWindow(
     return result;
 #endif
 }
+
+#ifdef HDG_DUMP
+void HyperDockGlassEffect::dumpFrame(const RenderViewport &viewport, const Region &region)
+{
+    static QElapsedTimer t; static int n = 0;
+    if (!t.isValid()) t.start();
+    if (!QFile::exists(QStringLiteral("/tmp/kt/stage"))) return;
+    const QRect r = region.boundingRect();
+    fprintf(stderr, "REC F %lld rects=%d bound=%d,%d %dx%d\n", t.elapsed(), int(region.rects().size()), r.x(), r.y(), r.width(), r.height());
+    if (qEnvironmentVariableIsSet("HDG_QUIET")) {
+        return;
+    }
+    static const bool guest = QFile::exists(QStringLiteral("/tmp/kt/m.py"));
+    const bool all = guest || qEnvironmentVariableIsSet("HDG_FULL");
+    const QRect v = guest ? QRect(QPoint(0, 0), (viewport.renderRect().size() * viewport.scale()).toSize()) : QRect(0, 0, 1600, 900); const QSize sz = all ? v.size() : QSize(1160, 280);
+    QImage img(sz, QImage::Format_RGBA8888);
+    glPixelStorei(GL_PACK_ALIGNMENT, 4);
+    glReadPixels(all ? 0 : 220, all ? 0 : 620, sz.width(), sz.height(), GL_RGBA, GL_UNSIGNED_BYTE, img.bits());
+    if (all) {
+        img = img.scaled(v.size() / 2);
+    }
+    img.save(QStringLiteral("/tmp/kt/ext/%1.bmp").arg(t.elapsed(), 6, 10, QLatin1Char('0')));
+    ++n;
+}
+#endif
 
 } // namespace KWin
 

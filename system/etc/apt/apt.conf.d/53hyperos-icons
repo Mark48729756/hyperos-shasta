@@ -1,0 +1,2 @@
+// после установки программ: их иконки тоже получают форму суперэллипса (тема HyperOS)
+DPkg::Post-Invoke { "[ -x /usr/local/bin/hyper-iconify ] && timeout 300 /usr/local/bin/hyper-iconify --quiet || true"; };

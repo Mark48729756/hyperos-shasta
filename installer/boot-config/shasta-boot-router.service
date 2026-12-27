@@ -1,0 +1,29 @@
+[Unit]
+Description=HyperOS Shasta: маршрутизатор загрузки (Kiosk-установщик вместо рабочего стола)
+Documentation=file:///opt/shasta-installer/BUILD_AND_INTEGRATE.md
+ConditionKernelCommandLine=hyperos.mode=installer
+After=systemd-user-sessions.service plymouth-quit-wait.service systemd-logind.service
+Before=display-manager.service sddm.service graphical.target
+Wants=systemd-logind.service
+
+[Service]
+Type=simple
+User=root
+Environment=HOME=/root
+Environment=XDG_RUNTIME_DIR=/run/shasta-kiosk
+RuntimeDirectory=shasta-kiosk
+RuntimeDirectoryMode=0700
+ExecStartPre=/bin/sh -c 'touch /run/shasta-kiosk-active; rm -f /run/shasta-go-live'
+ExecStartPre=-/bin/systemctl stop --no-block sddm.service
+ExecStart=/usr/bin/xinit /usr/local/bin/shasta-kiosk-session.sh -- :0 vt1 -nolisten tcp -noreset
+ExecStopPost=/bin/sh -c 'if [ -e /run/shasta-go-live ]; then rm -f /run/shasta-kiosk-active /run/shasta-go-live; systemctl start --no-block sddm.service; fi'
+Restart=on-failure
+RestartSec=2
+StandardInput=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+
+[Install]
+WantedBy=graphical.target

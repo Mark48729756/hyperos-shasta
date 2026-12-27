@@ -23,7 +23,6 @@ using namespace std::chrono_literals;
 namespace KWin
 {
 
-// The first frame is slow because the window texture is being prepared; do not let the animation skip ahead
 void HyperLampAnimation::advance(std::chrono::milliseconds now)
 {
     if (frames == 0) {
@@ -61,7 +60,6 @@ void HyperLampEffect::reconfigure(ReconfigureFlags)
     loadIcons();
 }
 
-// Dock icon positions, kwinrc [Effect-hypergenie] icons=id|exec|x|y|w|h~id|exec|x|y|w|h...
 void HyperLampEffect::loadIcons()
 {
     m_icons.clear();
@@ -89,7 +87,6 @@ void HyperLampEffect::loadIcons()
 
 QRect HyperLampEffect::iconFor(EffectWindow *w) const
 {
-    // The dock reports which windows belong to which icon
     const QString uid = w->internalId().toString();
     for (const HyperIcon &ic : m_icons) {
         if (ic.windows.contains(uid)) {
@@ -119,7 +116,6 @@ QRect HyperLampEffect::iconFor(EffectWindow *w) const
     if (own.isValid() && own.width() > 8) {
         return own;
     }
-    // no icon in the dock: aim for the centre of the dock
     const auto stack = effects->stackingOrder();
     for (EffectWindow *d : stack) {
         if (d->windowClass().contains(QLatin1String("hyperdock"), Qt::CaseInsensitive)) {
@@ -162,13 +158,58 @@ void HyperLampEffect::apply(EffectWindow *w, int mask, WindowPaintData &data, Wi
         QRect geo = w->frameGeometry().toRect();
         QRect icon = (*animationIt).icon;
         if (!icon.isValid()) {
-            // no icon found: aim for the bottom centre of the screen
-            qWarning() << "hyperlamp: no icon geometry for" << w->windowClass() << "known icons:" << m_icons.size();
+            qWarning() << "hyperlamp: нет прямоугольника значка для" << w->windowClass() << "известных значков:" << m_icons.size();
             const QRect vg = effects->virtualScreenGeometry();
             icon = QRect(vg.center().x() - 24, vg.bottom() - 70, 48, 48);
         }
         IconPosition position = Top;
-        {
+        if (false) {
+            QRect extG = geo;
+            QPoint pt = cursorPos().toPoint();
+            // focussing inside the window is no good, leads to ugly artefacts, find nearest border
+            if (extG.contains(pt)) {
+                const int d[2][2] = {{pt.x() - extG.x(), extG.right() - pt.x()},
+                                     {pt.y() - extG.y(), extG.bottom() - pt.y()}};
+                int di = d[1][0];
+                position = Top;
+                if (d[0][0] < di) {
+                    di = d[0][0];
+                    position = Left;
+                }
+                if (d[1][1] < di) {
+                    di = d[1][1];
+                    position = Bottom;
+                }
+                if (d[0][1] < di) {
+                    position = Right;
+                }
+                switch (position) {
+                case Top:
+                    pt.setY(extG.y());
+                    break;
+                case Left:
+                    pt.setX(extG.x());
+                    break;
+                case Bottom:
+                    pt.setY(extG.bottom());
+                    break;
+                case Right:
+                    pt.setX(extG.right());
+                    break;
+                }
+            } else {
+                if (pt.y() < geo.y()) {
+                    position = Top;
+                } else if (pt.x() < geo.x()) {
+                    position = Left;
+                } else if (pt.y() > geo.bottom()) {
+                    position = Bottom;
+                } else if (pt.x() > geo.right()) {
+                    position = Right;
+                }
+            }
+            icon = QRect(pt, QSize(0, 0));
+        } else {
             // Assumption: there is a panel containing the icon position
             EffectWindow *panel = nullptr;
             const auto stackingOrder = effects->stackingOrder();
@@ -240,7 +281,6 @@ void HyperLampEffect::apply(EffectWindow *w, int mask, WindowPaintData &data, Wi
                     position = Bottom;
                 }
             }
-
         }
 
         quads = quads.makeGrid(position == Bottom ? 18 : 40);
@@ -260,7 +300,6 @@ void HyperLampEffect::apply(EffectWindow *w, int mask, WindowPaintData &data, Wi
         lastQuad[2].setY(-1);
 
         if (position == Bottom) {
-            // anticipation, then a funnel towards the icon; see genie_math.h
             const float W = float(geo.width());
             const float H = float(geo.height());
             const float tx = float(icon.center().x() - geo.x());

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Установить HyperOS Shasta
+Name[kk]=HyperOS Shasta орнату
+Name[en]=Install HyperOS Shasta
+Comment=Графический установщик HyperOS Shasta
+Icon=system-software-install
+Exec=sudo -E env QT_QPA_PLATFORM=xcb /opt/shasta-installer/shasta-installer
+Terminal=false
+Categories=System;

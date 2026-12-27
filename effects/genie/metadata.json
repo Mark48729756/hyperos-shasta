@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Category": "Appearance",
+        "Description": "Genie minimize towards the HyperDock icon (mesh warp, based on KWin Magic Lamp)",
+        "EnabledByDefault": true,
+        "Id": "hyperlamp",
+        "License": "GPL-2.0-or-later",
+        "Name": "HyperOS Genie",
+        "ServiceTypes": ["KWin/Effect"],
+        "Version": "1.0"
+    },
+    "X-KDE-Ordering": 60,
+    "X-KWin-Exclusive-Category": "minimize"
+}

@@ -1,25 +1,34 @@
-# HyperOS
+<a href="https://mark48729756.github.io/hyperos-shasta/"><img src=".github/images/hero.webp" width="100%" alt="HyperOS. A free desktop system for your computer. Beautiful and calm."></a>
 
-A free desktop system for your computer, based on Ubuntu 26.04 and KDE Plasma 6.6.
+<p align="center">
+  <a href="https://drive.google.com/uc?export=download&id=1tKkwha1TL2-ln19L-9P_SO3z8x9GR6v6"><img src=".github/images/download.webp" height="44" alt="Download 1.0 beta"></a>&nbsp;
+  <a href="https://mark48729756.github.io/hyperos-shasta/"><img src=".github/images/website.webp" height="44" alt="Website"></a>
+</p>
 
-**[Website](https://mark48729756.github.io/hyperos-shasta/)** · [Download](https://drive.google.com/uc?export=download&id=1tKkwha1TL2-ln19L-9P_SO3z8x9GR6v6) · [Install](#install) · [Source code](#source-code) · [Report a problem](https://github.com/Mark48729756/hyperos-shasta/issues)
+<p align="center">
+  Based on Ubuntu 26.04 and KDE Plasma 6.6. Speaks English, Russian, Ukrainian and Kazakh.<br>
+  <a href="#install">Install</a> · <a href="#source-code">Source code</a> · <a href="https://github.com/Mark48729756/hyperos-shasta/issues">Report a problem</a>
+</p>
 
-![HyperOS desktop with the Notes app open](docs/images/notes.webp)
+<img src=".github/images/apps.webp" width="100%" alt="The apps are already here: photos, music, notes, documents and a store with over two thousand more">
 
-HyperOS 1.0 “Shasta” is the first open beta.
+<p align="center">
+  <img src=".github/images/lock.webp" width="49%" alt="Lock screen with a clock behind the hills">
+  <img src=".github/images/dock.webp" width="49%" alt="A Dock made of glass">
+</p>
 
-## What is inside
+<p align="center">
+  <img src=".github/images/icons.webp" width="49%" alt="Icons in your color: original, dark, tinted or clear">
+  <img src=".github/images/walls.webp" width="49%" alt="Five wallpapers">
+</p>
 
-- **Glass.** The dock, menus and windows bend and blur what is behind them. The amount of glass can be changed in Settings.
-- **Lock screen with depth.** The clock stands behind the hills of the wallpaper. Six clock faces are included.
-- **Its own apps.** Files, Notes, Photos, Music, Video, Viewer, HyperWord, Store, Backups, Task Manager and Settings share one look.
-- **Windows programs.** Many `.exe` files start through Proton. Games with strict anti-cheat usually do not work.
-- **HyperID.** Optional sign-in with a webcam.
-- **Four languages.** English, Russian, Ukrainian and Kazakh.
+<p align="center">
+  <img src=".github/images/notes.webp" width="32%" alt="Notes in plain text">
+  <img src=".github/images/archives.webp" width="32%" alt="Archives open like folders">
+  <img src=".github/images/exe.webp" width="32%" alt="Many Windows programs start through Proton">
+</p>
 
-| | |
-| --- | --- |
-| ![Lock screen](docs/images/lock.webp) | ![All apps](docs/images/apps.webp) |
+HyperOS 1.0 “Shasta” is the first open beta. Many `.exe` files start through Proton, but games with strict anti-cheat usually do not work. Sign-in with a webcam, HyperID, is optional.
 
 ## Install
 

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HyperOS 1.0 beta</title>
+<meta name="description" content="HyperOS is a free desktop system for your computer, built on Linux. Real glass, a lock screen with depth and apps that belong together.">
+<meta name="theme-color" content="#1a0838">
+<meta property="og:title" content="HyperOS 1.0 beta">
+<meta property="og:description" content="A free desktop system built on Linux.">
+<meta property="og:image" content="img/desktop-en.webp">
+<link rel="icon" href="img/favicon.png">
+<link rel="preload" href="fonts/inter-800.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/i18n.js"></script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<header>
+  <nav><a href="install.html" data-t="navInstall">Install</a><a href="https://github.com/Mark48729756/hyperos-shasta" data-t="navSource">Source code</a></nav>
+  <select id="language" aria-label="Language">
+    <option value="en">English</option>
+    <option value="ru">Русский</option>
+    <option value="uk">Українська</option>
+    <option value="kk">Қазақша</option>
+  </select>
+</header>
+<main>
+  <h1><b>HyperOS</b> 1.0 beta</h1>
+  <p data-t="heroText">A free system for your computer. Beautiful, calm, and it speaks your language.</p>
+  <div class="actions">
+    <a class="button download"><span class="ready" data-t="download" hidden>Download</span><span class="soon" data-t="soon">Download opens soon</span></a>
+    <a class="quiet" href="install.html" data-t="how">How to install</a>
+  </div>
+</main>
+</body>
+</html>

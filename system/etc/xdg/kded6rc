@@ -1,0 +1,8 @@
+[Module-networkmanagement]
+autoload=false
+
+[Module-donationmessage]
+autoload=false
+
+[Module-browserintegrationreminder]
+autoload=false

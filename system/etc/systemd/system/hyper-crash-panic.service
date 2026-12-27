@@ -1,0 +1,11 @@
+[Unit]
+Description=HyperOS: сообщить о сбое ядра в прошлый раз
+ConditionDirectoryNotEmpty=/var/lib/systemd/pstore
+After=systemd-pstore.service local-fs.target
+Before=display-manager.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hyper-crash panic
+TimeoutStartSec=30
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,50 @@
+[kwin]
+Overview=Ctrl+Up,Meta+W,Toggle Overview
+Show Desktop=Ctrl+Alt+D,none,Peek at Desktop
+Window Close=Alt+F4,Alt+F4,Close Window
+Walk Through Windows=Meta+Tab\tAlt+Tab,Alt+Tab,Walk Through Windows
+Walk Through Windows of Current Application=Alt+`,Alt+`,Walk Through Windows of Current Application
+Window Maximize=Meta+Ctrl+F,none,Maximize Window
+Switch to Desktop 1=Ctrl+1,none,Switch to Desktop 1
+
+[org.kde.plasma.emojier.desktop]
+_launch=Ctrl+Alt+Space,Meta+.,Emoji Selector
+
+[ksmserver]
+Lock Session=Ctrl+Alt+Q\tMeta+L,Meta+L,Lock Session
+Log Out=Ctrl+Shift+Q,Ctrl+Alt+Del,Log Out
+
+[hyperlaunchpad.desktop]
+_launch=F4\tCtrl+Shift+F12,none,Launchpad
+
+[hyper-forcequit.desktop]
+_launch=Ctrl+Alt+Escape,none,Force Quit
+
+[services][hyperlaunchpad.desktop]
+_launch=F4\tCtrl+Shift+F12
+
+[services][hyperspotlight.desktop]
+_launch=Alt+Space\tMeta+Space
+
+[services][org.kde.krunner.desktop]
+_launch=none
+RunClipboard=none
+
+[services][hypertasks.desktop]
+_launch=Ctrl+Shift+Escape
+
+[services][hypershot.desktop]
+_launch=Ctrl+Shift+5\tPrint
+
+[services][hypershot-full.desktop]
+_launch=Ctrl+Shift+3\tShift+Print
+
+[services][hypershot-area.desktop]
+_launch=Ctrl+Shift+4
+
+[services][org.kde.spectacle.desktop]
+_launch=none
+RectangularRegionScreenShot=none
+FullScreenScreenShot=none
+CurrentMonitorScreenShot=none
+ActiveWindowScreenShot=none

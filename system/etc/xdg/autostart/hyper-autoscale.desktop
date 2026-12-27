@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=HyperOS autoscale
+Exec=/usr/local/bin/hyper-autoscale --watch
+X-KDE-autostart-after=panel
+NoDisplay=true

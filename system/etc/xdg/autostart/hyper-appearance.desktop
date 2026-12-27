@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=HyperOS: применить тему при входе
+Exec=/usr/local/bin/hyper-appearance login
+NoDisplay=true
+X-KDE-autostart-phase=2
+OnlyShowIn=KDE;

@@ -1,0 +1,6 @@
+[Unit]
+Description=HyperOS: экран сбоя вместо экрана входа
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hyper-crash login
+TimeoutStartSec=infinity

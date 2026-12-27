@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=HyperOS VirtualBox integration
+Exec=/usr/local/bin/hyper-vbox-integration
+X-KDE-autostart-after=panel
+NoDisplay=true

@@ -1,0 +1,6 @@
+# HyperOS: не запускать при входе, в нашем рабочем столе не используется
+[Desktop Entry]
+Type=Application
+Name=Kup
+Exec=/bin/true
+Hidden=true

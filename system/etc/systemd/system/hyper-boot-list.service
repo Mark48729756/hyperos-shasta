@@ -1,0 +1,9 @@
+[Unit]
+Description=HyperOS: список систем для раздела «Загрузка»
+ConditionKernelCommandLine=!boot=casper
+ConditionPathExists=/boot/grub/grub.cfg
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hyper-boot dump
+[Install]
+WantedBy=multi-user.target

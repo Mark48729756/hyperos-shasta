@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=HyperTouchpad
+Exec=/usr/local/bin/hyper-touchpad
+X-KDE-autostart-after=panel
+NoDisplay=true

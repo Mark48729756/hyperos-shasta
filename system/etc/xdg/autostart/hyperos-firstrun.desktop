@@ -1,0 +1,4 @@
+[Desktop Entry]
+Type=Application
+Name=HyperOS first run
+Exec=/usr/local/bin/hyperos-firstrun

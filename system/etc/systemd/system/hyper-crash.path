@@ -1,0 +1,6 @@
+[Unit]
+Description=HyperOS: рабочий стол не смог запуститься
+[Path]
+PathExists=/run/hyperos-crash/desktop
+[Install]
+WantedBy=paths.target

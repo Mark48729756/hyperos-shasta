@@ -1,0 +1,6 @@
+[Unit]
+Description=HyperOS: экран сбоя
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hyper-crash queue
+TimeoutStartSec=infinity

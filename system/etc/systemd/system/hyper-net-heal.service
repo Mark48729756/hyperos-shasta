@@ -1,0 +1,11 @@
+[Unit]
+Description=HyperOS: самолечение сети
+After=NetworkManager.service systemd-resolved.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/hyper-net-heal
+
+[Install]
+WantedBy=multi-user.target

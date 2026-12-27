@@ -1,0 +1,18 @@
+[Unit]
+Description=HyperOS: автоустановка драйверов под железо
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=!/var/lib/hyperos/drivers-done
+ConditionKernelCommandLine=!boot=casper
+
+[Service]
+Type=simple
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+ExecStartPre=-/usr/bin/nm-online -q -t 120
+ExecStart=/usr/local/sbin/hyper-drivers
+TimeoutStartSec=1800
+
+[Install]
+WantedBy=multi-user.target

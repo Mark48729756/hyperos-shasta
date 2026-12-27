@@ -1,0 +1,9 @@
+[Unit]
+Description=HyperOS: обновить вид экрана входа, когда вошёл другой пользователь
+
+[Path]
+PathChanged=/var/lib/sddm/state.conf
+Unit=hyper-login-look.service
+
+[Install]
+WantedBy=multi-user.target

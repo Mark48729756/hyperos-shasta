@@ -1,0 +1,7 @@
+[Wallet]
+Enabled=false
+First Use=false
+Prompt on Open=false
+
+[org.freedesktop.secrets]
+apiEnabled=false

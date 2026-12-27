@@ -1,0 +1,19 @@
+[Desktop Entry]
+DefaultProfile=HyperOS.profile
+
+[KonsoleWindow]
+ShowMenuBarByDefault=false
+RememberWindowSize=false
+
+[MainWindow]
+MenuBar=Disabled
+ToolBarsMovable=Disabled
+
+[MainWindow][Toolbar sessionToolbar]
+Hidden=true
+
+[MainWindow][Toolbar mainToolBar]
+Hidden=true
+
+[TabBar]
+TabBarVisibility=ShowTabBarWhenNeeded

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=HyperDock
+Exec=/usr/local/bin/hyper-dock-launch
+X-KDE-autostart-after=panel

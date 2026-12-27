@@ -1,0 +1,4 @@
+#!/bin/bash
+if grep -qw hyperos.update=1 /proc/cmdline; then QT_QPA_PLATFORM="wayland;xcb" python3 /usr/share/hyperos/updater/hyperupdater.py >/tmp/hyper-updater.log 2>&1
+else QT_QPA_PLATFORM="wayland;xcb" /usr/local/bin/hyper-install --kiosk >/tmp/hyper-installer.log 2>&1; fi
+sudo -n /usr/local/sbin/hyper-installer-mode live

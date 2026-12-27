@@ -1,0 +1,26 @@
+#!/bin/bash
+ROOT="$1"; SQ=/cdrom/casper/filesystem.squashfs
+if [ -z "$ROOT" ] || [ ! -d "$ROOT" ] || ! findmnt -rn "$ROOT" >/dev/null 2>&1; then
+  ROOT=$(findmnt -rn -o TARGET 2>/dev/null | grep -m1 -E '^/tmp/calamares-root[^/]*$')
+fi
+case "$ROOT" in /tmp/calamares-root*/*) ROOT=$(echo "$ROOT" | sed -E 's#^(/tmp/calamares-root[^/]*)/.*#\1#') ;; esac
+fail() { echo "ОШИБКА ПЕРЕД УСТАНОВКОЙ: $*" >&2; echo "(Подробности: команда hyper-install-diag в терминале собирает отчёт в ~/install-diag.txt)" >&2; exit 1; }
+[ -f "$SQ" ] || fail "нет файла $SQ. Установочный носитель не примонтирован или образ записан не полностью."
+size=$(stat -c %s "$SQ")
+used=$(dd if="$SQ" bs=1 skip=40 count=8 2>/dev/null | od -An -t u8 | tr -d ' ')
+if [ -n "$used" ] && [ "$size" -lt "$used" ]; then
+  fail "образ на носителе обрезан: на флешке $size байт, должно быть не меньше $used. Запишите ISO заново в режиме «DD-образ» (Rufus: режим DD; не FAT32 с копированием файлов: там лимит 4 ГБ на файл), проверьте сумму sha256."
+fi
+dd if="$SQ" of=/dev/null bs=1M count=8 2>/tmp/pf.err || fail "ошибка чтения начала образа: $(tail -1 /tmp/pf.err). Носитель неисправен или плохо вставлен."
+tail_off=$(( size / 1048576 - 8 )); [ "$tail_off" -lt 0 ] && tail_off=0
+dd if="$SQ" of=/dev/null bs=1M skip="$tail_off" 2>/tmp/pf.err || fail "ошибка чтения конца образа: $(tail -1 /tmp/pf.err). Носитель неисправен."
+FST=""; [ -n "$ROOT" ] && FST=$(findmnt -no FSTYPE -T "$ROOT" 2>/dev/null)
+case "$FST" in ""|tmpfs|overlay|squashfs|iso9660|ramfs|aufs|devtmpfs) ROOT="" ;; esac
+if [ -n "$ROOT" ] && [ -f /cdrom/casper/filesystem.size ]; then
+  need=$(cat /cdrom/casper/filesystem.size); need=$(( need + need / 8 + 1073741824 ))
+  have=$(df -B1 --output=avail "$ROOT" 2>/dev/null | tail -1 | tr -d ' ')
+  if [ -n "$have" ] && [ "$have" -lt "$need" ]; then { echo "--- preflight debug: ROOT=$ROOT fst=$FST"; findmnt -R "$ROOT" 2>&1; df -h "$ROOT" 2>&1; lsblk 2>&1; } > /tmp/preflight-debug.txt 2>&1; cp /tmp/preflight-debug.txt ~/preflight-debug.txt 2>/dev/null; fi
+  [ -n "$have" ] && [ "$have" -lt "$need" ] && fail "на целевом разделе свободно $((have/1048576)) МБ, а системе нужно около $((need/1048576)) МБ. Увеличьте раздел или выберите другой диск."
+fi
+dmesg 2>/dev/null | tail -200 | grep -i -E "squashfs.*(error|fail)|I/O error|blk_update_request" | tail -3 | while read -r l; do echo "ВНИМАНИЕ (журнал ядра): $l" >&2; done
+exit 0

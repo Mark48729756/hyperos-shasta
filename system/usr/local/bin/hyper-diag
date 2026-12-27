@@ -1,0 +1,14 @@
+#!/bin/bash
+O="$HOME/hyper-diag.txt"; : > "$O"
+sec() { printf '\n===== %s =====\n' "$1" >> "$O"; }
+sec "система";        { cat /etc/os-release | head -3; uname -r; cat /proc/cmdline; echo "сеанс: $XDG_SESSION_TYPE"; } >> "$O" 2>&1
+sec "видеокарта";     { lspci -k 2>/dev/null | grep -A3 -iE 'vga|3d|display'; ls /dev/dri 2>&1; } >> "$O"
+sec "док: лог (джин: ... строка показывает, какой эффект загрузился)"; tail -60 "$HOME/.cache/hyperdock.log" >> "$O" 2>&1
+sec "эффекты KWin: плагины на диске"; find /usr/lib -path '*kwin/effects*' \( -iname '*hyperlamp*' -o -iname '*shapecorners*' -o -iname '*blur*' \) 2>/dev/null >> "$O"
+sec "сеть"; { nmcli device status; nmcli -t -f NAME,DEVICE connection show; resolvectl status 2>&1 | head -25; ls -l /etc/resolv.conf; ls /usr/lib/NetworkManager/conf.d /etc/NetworkManager/conf.d 2>&1; } >> "$O" 2>&1
+sec "эффекты KWin: загружены"; qdbus6 org.kde.KWin /Effects org.kde.kwin.Effects.loadedEffects 2>&1 | tr ' ' '\n' | grep -iE 'hyper|lamp|squash|blur|shape|genie' >> "$O"
+sec "kwinrc: джин и блюр"; kreadconfig6 --file kwinrc --group Effect-hypergenie --key icons >> "$O" 2>&1; echo >> "$O"; kreadconfig6 --file kwinrc --group Effect-blur --key BlurStrength >> "$O" 2>&1
+sec "блюр дока (должна быть строка с числами)"; xprop -root >/dev/null 2>&1; for id in $(xwininfo -root -tree 2>/dev/null | awk '/"HyperDock"/{print $1}'); do xprop -id "$id" _KDE_NET_WM_BLUR_BEHIND_REGION 2>&1 | cut -c1-120; done >> "$O"
+sec "ошибки текущей загрузки"; journalctl -b -p err --no-pager 2>/dev/null | tail -60 >> "$O"
+sec "kwin/sddm";      journalctl -b --no-pager -t kwin_wayland -t sddm -t sddm-greeter 2>/dev/null | tail -40 >> "$O"
+echo "Готово: $O"

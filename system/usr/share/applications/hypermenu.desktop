@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=HyperOS
+Icon=/usr/share/hyperos/logo.png
+Exec=/usr/local/bin/hyper-toggle menu
+NoDisplay=true
+StartupNotify=false

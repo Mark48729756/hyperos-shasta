@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Control Center
+Name[ru]=Пункт управления
+Name[uk]=Центр керування
+Name[kk]=Басқару орталығы
+Icon=hyper-control-center-symbolic
+Exec=/usr/local/bin/hyper-toggle control
+NoDisplay=true
+Actions=settings;
+
+[Desktop Action settings]
+Name=Настройки…
+Icon=hyper-control-center
+Exec=python3 /usr/share/hyperos/settings/hypersettings.py
+StartupNotify=false

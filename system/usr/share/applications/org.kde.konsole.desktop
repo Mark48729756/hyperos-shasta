@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Name[ru]=Терминал
+Name[uk]=Термінал
+Name[kk]=Терминал
+Icon=org.kde.konsole
+TryExec=konsole
+Exec=konsole
+Categories=System;TerminalEmulator;
+X-HyperOS=true

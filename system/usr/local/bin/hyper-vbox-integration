@@ -1,0 +1,24 @@
+#!/bin/bash
+#
+#
+L="${XDG_CACHE_HOME:-$HOME/.cache}/hyperos"; mkdir -p "$L"; LOG="$L/vbox.log"
+
+is_vbox() {
+  grep -qi virtualbox /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name 2>/dev/null && return 0
+  [ -e /dev/vboxguest ] || [ -e /dev/vboxuser ]
+}
+
+is_vbox || exit 0
+
+if ! command -v VBoxClient >/dev/null 2>&1; then
+  echo "$(date +%T) VBoxClient не найден: Guest Additions ещё не установлены (ждём hyper-drivers при первой загрузке с сетью, или поставь вручную: sudo apt install virtualbox-guest-utils virtualbox-guest-x11)" >> "$LOG"
+  exit 0
+fi
+
+[ -z "$DISPLAY" ] && export DISPLAY=:0
+
+VBoxClient --clipboard >>"$LOG" 2>&1
+VBoxClient --draganddrop >>"$LOG" 2>&1
+VBoxClient --vmsvga >>"$LOG" 2>&1
+
+echo "$(date +%T) VBoxClient: буфер обмена, drag-and-drop и авто-разрешение запущены" >> "$LOG"

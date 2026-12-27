@@ -1,0 +1,9 @@
+[Layout]
+DisplayNames=RU,EN
+LayoutList=ru,us
+Use=true
+Options=grp:alt_shift_toggle
+ResetOldOptions=true
+ShowFlag=true
+ShowLabel=false
+ShowSingle=true

@@ -1,0 +1,20 @@
+#!/bin/bash
+exec >>/var/log/hyper-net-heal.log 2>&1; date
+[ -L /etc/resolv.conf ] || ln -sf ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+fix=0
+[ -s /etc/NetworkManager/conf.d/10-globally-managed-devices.conf ] && { : > /etc/NetworkManager/conf.d/10-globally-managed-devices.conf; fix=1; }
+ls /run/NetworkManager/conf.d/10-globally-managed-devices.conf /run/NetworkManager/conf.d/netplan*.conf >/dev/null 2>&1 && { rm -f /run/NetworkManager/conf.d/10-globally-managed-devices.conf /run/NetworkManager/conf.d/netplan*.conf; fix=1; }
+[ -e /etc/NetworkManager/system-connections/hyperos-wired.nmconnection ] && chmod 600 /etc/NetworkManager/system-connections/hyperos-wired.nmconnection
+online() { ip route show default | grep -q . && getent hosts archive.ubuntu.com >/dev/null; }
+online && { [ $fix = 1 ] && systemctl reload NetworkManager; echo "сеть в порядке"; exit 0; }
+systemctl restart NetworkManager; nmcli connection reload 2>/dev/null
+sleep 5
+for d in $(nmcli -t -f DEVICE,TYPE device 2>/dev/null | awk -F: '$2=="ethernet"{print $1}'); do
+  st=$(nmcli -t -f DEVICE,STATE device | awk -F: -v d="$d" '$1==d{print $2}')
+  case "$st" in connected*|connecting*) continue;; esac
+  echo "heal: $d ($st)"; nmcli device set "$d" managed yes; ip link set "$d" up; nmcli device connect "$d" || nmcli connection up Wired ifname "$d" || dhcpcd "$d" 2>/dev/null || true
+done
+sleep 5
+getent hosts archive.ubuntu.com >/dev/null || { echo "heal: DNS пуст, перезапуск resolved"; systemctl restart systemd-resolved; }
+ip -4 route show default | grep -q . || { for d in $(nmcli -t -f DEVICE,TYPE device | awk -F: '$2=="ethernet"{print $1}'); do dhcpcd -w "$d" 2>/dev/null && break; done; }
+getent hosts archive.ubuntu.com >/dev/null || { for d in $(nmcli -t -f DEVICE,TYPE device | awk -F: '$2=="ethernet"{print $1}'); do resolvectl dns "$d" 1.1.1.1 8.8.8.8; done; }

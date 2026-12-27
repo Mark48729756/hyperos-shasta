@@ -1,0 +1,64 @@
+#!/bin/bash
+C="$HOME/.config"; mkdir -p "$C"
+oobe() { grep -q 'boot=casper' /proc/cmdline 2>/dev/null && return 0; [ -e "$C/.hyperos-oobe" ] && return 0
+  ( QT_QPA_PLATFORM=xcb python3 /usr/share/hyperos/oobe/hyperoobe.py >>"${XDG_CACHE_HOME:-$HOME/.cache}/hyperos-oobe.log" 2>&1 ) & }
+mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}"; oobe; FRESH=
+if [ ! -e "$C/.hyperos-firstrun" ]; then FRESH=1
+  touch "$C"/.hyperos-mig-{finder,flip2,nocorner,v24,lockkey} "$C/.hyperos-firstrun"; mkdir -p "$HOME"/{Applications,Downloads,Documents,Pictures,Music,Videos}
+fi
+L=hyperflip
+grep -qs '"paper": *true' "$HOME/.config/hyperdock.json" && L=hyperpaper
+if [ "$(kreadconfig6 --file kwinrc --group TabBox --key LayoutName)" != "$L" ]; then
+  kwriteconfig6 --file kwinrc --group TabBox --key LayoutName "$L"
+  kwriteconfig6 --file kwinrc --group TabBox --key HighlightWindows false; kwriteconfig6 --file kwinrc --group TabBox --key DelayTime 30
+  qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1
+fi
+if [ ! -e "$HOME/.config/.hyperos-mig-finder" ]; then
+  xdg-mime default hyperfinder.desktop inode/directory x-scheme-handler/trash && touch "$HOME/.config/.hyperos-mig-finder"
+fi
+if [ ! -e "$HOME/.config/.hyperos-mig-flip2" ]; then
+  k() { kwriteconfig6 --file "$1" --group "$2" --key "$3" "$4"; }
+  k kwinrc TabBox LayoutName hyperflip
+  k kglobalshortcutsrc kwin "Walk Through Windows" "$(printf 'Meta+Tab\tAlt+Tab,Alt+Tab,Walk Through Windows')"
+  k kglobalshortcutsrc kwin Overview "Ctrl+Up,Meta+W,Toggle Overview"
+  k kglobalshortcutsrc hyperlaunchpad.desktop _launch "$(printf 'F4\tCtrl+Shift+F12,none,Launchpad')"
+  touch "$HOME/.config/.hyperos-mig-flip2"
+fi
+mg="$HOME/.config/.hyperos-mig-nocorner"
+if [ ! -e "$mg" ]; then
+  kwriteconfig6 --delete --file kwinrc --group Effect-overview --key BorderActivate >/dev/null 2>&1
+  kwriteconfig6 --file kwinrc --group Effect-overview --key BorderActivate ""
+  kwriteconfig6 --file kwinrc --group ModifierOnlyShortcuts --key Meta "org.kde.kglobalaccel,/component/hyperlaunchpad_desktop,org.kde.kglobalaccel.Component,invokeShortcut,_launch"
+  kwriteconfig6 --file kglobalshortcutsrc --group kwin --key Overview "$(printf 'Ctrl+Up,Meta+W,Toggle Overview')"
+  kwriteconfig6 --file kglobalshortcutsrc --group hyperlaunchpad.desktop --key _launch "$(printf 'F4\tCtrl+Shift+F12,none,Launchpad')"
+  qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+  touch "$mg"
+fi
+if [ ! -e "$HOME/.config/.hyperos-mig-v24" ]; then
+  kwriteconfig6 --file kglobalshortcutsrc --group services --group hyperlaunchpad.desktop --key _launch "$(printf 'F4\tCtrl+Shift+F12')"
+  kwriteconfig6 --file kwinrc --group NightColor --key Active false
+  kwriteconfig6 --file kwinrc --group Plugins --key wobblywindowsEnabled true
+  qdbus6 org.kde.KWin /Effects loadEffect wobblywindows >/dev/null 2>&1 || true
+  qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+  touch "$HOME/.config/.hyperos-mig-v24"
+fi
+if [ ! -e "$HOME/.config/.hyperos-mig-lockkey" ]; then
+  kwriteconfig6 --file kglobalshortcutsrc --group ksmserver --key "Lock Session" "$(printf 'Ctrl+Alt+Q\tMeta+L,Meta+L,Lock Session')"
+  gdbus call --session --dest org.kde.kglobalaccel --object-path /kglobalaccel --method org.kde.KGlobalAccel.setForeignShortcut "['ksmserver','Lock Session','Session Management','Lock Session']" '[201326673, 268435532]' >/dev/null 2>&1
+   touch "$HOME/.config/.hyperos-mig-lockkey"
+fi
+[ -n "$FRESH" ] || /usr/local/bin/hyper-panel apply >/dev/null 2>&1 &
+heal_bar() {
+  local ok="$HOME/.config/.hyperos-bar-ok" rc="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" i p
+  [ -e "$ok" ] && return 0
+  whole() { [ -s "$rc" ] && [ "$(grep -ac '^location=3$' "$rc")" = 1 ] || return 1; for p in digitalclock systemtray keyboardlayout panelspacer appmenu; do grep -aq "^plugin=org.kde.plasma.$p\$" "$rc" || return 1; done; [ "$(grep -ac '^plugin=org.kde.plasma.icon$' "$rc")" -ge 3 ]; }
+  if ! grep -q boot=casper /proc/cmdline; then for i in $(seq 1 900); do [ -e "$HOME/.config/.hyperos-oobe" ] && break; sleep 2; done; fi
+  for i in 1 2 3; do
+    sleep 9; whole && { touch "$ok"; return 0; }
+    ls /sys/class/drm/card*-*/status >/dev/null 2>&1 && ! grep -lq '^connected' /sys/class/drm/card*-*/status && continue
+    lookandfeeltool -a org.hyperos.shasta --resetLayout >/dev/null 2>&1
+  done
+  sleep 6; whole && touch "$ok"
+}
+heal_bar
+exit 0

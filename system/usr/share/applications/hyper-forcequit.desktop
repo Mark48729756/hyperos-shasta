@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Force Quit
+Name[ru]=Завершить принудительно
+Name[uk]=Завершити примусово
+Name[kk]=Мәжбүрлеп аяқтау
+Exec=/usr/local/bin/hyper-forcequit
+NoDisplay=true

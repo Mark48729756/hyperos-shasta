@@ -1,0 +1,19 @@
+#!/bin/bash
+set -uo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8
+[ "$(id -u)" = 0 ] || { echo "нужны права администратора" >&2; exit 1; }
+source /usr/local/lib/hyperos/rw.sh
+in_root() { if hyper_overlay_active; then overlayroot-chroot "$@"; else "$@"; fi; }
+G=(apt-get -y -o DPkg::Lock::Timeout=120 -o APT::Status-Fd=1 -o Dpkg::Use-Pty=0 -o Dpkg::Options::=--force-confold)
+P=${2:-}
+case "${1:-}" in install|remove) [[ $P =~ ^[a-z0-9][a-z0-9+.-]{1,80}$ ]] || { echo "неверное имя пакета" >&2; exit 2; } ;; esac
+case "${1:-}" in
+  install) in_root "${G[@]}" install -- "$P" ;;
+  remove)
+    if in_root apt-get -s remove -- "$P" | awk '/^(Remv|Purg)/{print $2}' | grep -xE 'plasma-workspace|plasma-desktop|kwin-wayland|sddm|systemd|network-manager|python3|python3-pyqt6|konsole|linux-generic|apt|sudo.*' >/dev/null; then
+      echo "ОТКАЗ: программа нужна системе" >&2; exit 7; fi
+    in_root "${G[@]}" remove -- "$P" ;;
+  update) in_root apt-get -o DPkg::Lock::Timeout=120 update >/dev/null 2>&1; in_root "${G[@]}" full-upgrade ;;
+  refresh) in_root apt-get -o DPkg::Lock::Timeout=60 update >/dev/null 2>&1; appstreamcli refresh-cache --force >/dev/null 2>&1; nice /usr/local/bin/hyper-store-index /var/cache/hyperos/store.json ;;
+  *) echo "использование: hyper-store install|remove <пакет> | update | refresh" >&2; exit 2 ;;
+esac

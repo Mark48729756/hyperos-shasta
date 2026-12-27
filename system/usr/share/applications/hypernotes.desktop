@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Notes
+Name[ru]=Заметки
+Name[uk]=Нотатки
+Name[kk]=Жазбалар
+Comment=Заметки, списки дел и текстовые файлы
+Icon=kate
+Exec=env QT_QPA_PLATFORM=xcb python3 /usr/share/hyperos/apps/notes/hypernotes.py %F
+StartupWMClass=hypernotes
+Categories=Utility;TextEditor;
+Keywords=заметки;блокнот;текст;список;дела;notes;txt;
+MimeType=text/plain;text/markdown;

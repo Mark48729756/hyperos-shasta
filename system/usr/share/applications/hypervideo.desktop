@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Video
+Name[ru]=Видео
+Name[uk]=Відео
+Name[kk]=Бейне
+Comment=Фильмы и ролики
+Icon=hypervideo
+Exec=env QT_QPA_PLATFORM=xcb python3 /usr/share/hyperos/apps/view/hypervideo.py %f
+StartupWMClass=hypervideo
+Categories=AudioVideo;Video;Player;
+Keywords=видео;фильм;кино;плеер;mp4;mkv;
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mpeg;video/mp2t;video/x-ms-wmv;video/x-flv;video/ogg;video/3gpp;video/x-m4v;video/vnd.avi;video/matroska;

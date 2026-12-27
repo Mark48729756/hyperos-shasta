@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Apps
+Name[ru]=Программы
+Name[uk]=Програми
+Name[kk]=Бағдарламалар
+Icon=hyperlaunchpad
+Exec=/usr/local/bin/hyper-launchpad apps
+NoDisplay=true
+X-KDE-Shortcuts=F4,Ctrl+Shift+F12
+StartupNotify=false

@@ -1,0 +1,2 @@
+#!/bin/bash
+exec env QT_QPA_PLATFORM=xcb python3 /usr/share/hyperos/apps/tasks/hypertasks.py

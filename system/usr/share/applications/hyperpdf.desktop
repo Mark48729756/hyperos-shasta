@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Viewer
+Name[ru]=Просмотр
+Name[uk]=Перегляд
+Name[kk]=Қарау
+Comment=Документы PDF
+Icon=hyperpdf
+Exec=env QT_QPA_PLATFORM=xcb python3 /usr/share/hyperos/apps/view/hyperpdf.py %f
+StartupWMClass=hyperpdf
+Categories=Office;Viewer;
+Keywords=pdf;книга;документ;читать;
+MimeType=application/pdf;

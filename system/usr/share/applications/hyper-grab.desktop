@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=hyper-grab
+Icon=spectacle
+Exec=/usr/lib/hyperos/hyper-grab
+NoDisplay=true
+X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2

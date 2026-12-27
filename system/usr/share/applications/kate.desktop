@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Code Editor
+Name[ru]=Редактор кода
+Name[uk]=Редактор коду
+Name[kk]=Код редакторы
+Icon=kate
+TryExec=kate
+Exec=kate -b %U
+Categories=Utility;TextEditor;
+NoDisplay=true
+X-HyperOS=true

@@ -1,0 +1,13 @@
+#!/bin/bash
+OUT="$HOME/install-diag.txt"
+{
+ echo "== $(date) =="; echo "== lsblk =="; lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINT,MODEL
+ echo "== df =="; df -h
+ echo "== образ =="; ls -l /cdrom/casper/ 2>&1; cat /cdrom/casper/filesystem.size 2>/dev/null; echo
+ echo "== свободная память =="; free -m
+ echo "== preflight-debug =="; cat /tmp/preflight-debug.txt "$HOME/preflight-debug.txt" /root/preflight-debug.txt 2>/dev/null
+ echo "== dmesg: ошибки диска/squashfs =="; dmesg 2>/dev/null | grep -i -E "squashfs|I/O error|blk_update|ata[0-9].*(error|fail)|nvme.*(error|timeout)|EXT4-fs error|No space" | tail -40
+ echo "== Calamares session.log (хвост) =="
+ for f in "$HOME/.cache/calamares/session.log" /root/.cache/calamares/session.log /var/log/calamares/session.log; do [ -r "$f" ] && { echo "-- $f"; grep -n -i -E "rsync|unpackfs|error|fail|space|No space|mount" "$f" | tail -60; }; done
+} > "$OUT" 2>&1
+echo "Готово: $OUT"

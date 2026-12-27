@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+case "${1:-}" in ru_RU.UTF-8|uk_UA.UTF-8|en_US.UTF-8|kk_KZ.UTF-8) L=$1 ;; *) echo "неизвестный язык" >&2; exit 2 ;; esac
+[ "$(id -u)" = 0 ] || { echo "нужны права администратора" >&2; exit 1; }
+source /usr/local/lib/hyperos/rw.sh 2>/dev/null || true
+grep -q "^$L UTF-8" /etc/locale.gen || { echo "$L UTF-8" >> /etc/locale.gen; locale-gen >/dev/null; }
+case $L in uk*) G="uk" ;; kk*) G="kk:ru" ;; en*) G="en_US:en" ;; *) G="ru_RU:ru:en_US:en" ;; esac
+printf 'LANG="%s"\nLANGUAGE="%s"\n' "$L" "$G" > /etc/default/locale
+mkdir -p /etc/sddm.conf.d; rm -f /etc/sddm.conf.d/10-hyperos-greeter.conf
+printf '[General]\nGreeterEnvironment=LANG=%s,LC_ALL=%s\nInputMethod=\n' "$L" "$L" > /etc/sddm.conf.d/zz-hyperos-greeter.conf

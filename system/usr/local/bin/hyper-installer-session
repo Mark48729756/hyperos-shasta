@@ -1,0 +1,4 @@
+#!/bin/bash
+export XDG_CURRENT_DESKTOP=KDE XCURSOR_THEME=Moga XCURSOR_SIZE=24 QT_QPA_PLATFORM=wayland
+[ -f "$HOME/.config/kwinrc" ] || cp -rn /etc/skel/.config "$HOME/" 2>/dev/null
+exec kwin_wayland --xwayland --no-lockscreen --exit-with-session /usr/local/bin/hyper-installer-run

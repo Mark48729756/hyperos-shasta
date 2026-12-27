@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Run with Proton
+Name[ru]=Запустить через Proton
+Name[uk]=Запустити через Proton
+Name[kk]=Proton арқылы іске қосу
+Comment=Программы и игры .exe
+Exec=/usr/local/bin/hyper-proton %f
+Icon=wine
+Terminal=false
+NoDisplay=true
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/vnd.microsoft.portable-executable;application/x-msi;application/x-bat;
+Categories=Game;

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Backups
+Name[ru]=Резервные копии
+Name[uk]=Резервні копії
+Name[kk]=Сақтық көшірмелер
+Comment=Резервные копии системы и откат
+Icon=hypertimemachine
+Exec=pkexec env DISPLAY=$DISPLAY WAYLAND_DISPLAY=$WAYLAND_DISPLAY XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR timeshift-launcher
+Categories=System;

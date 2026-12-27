@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Часы экрана блокировки (и входа Breeze) -> Inter ExtraBold (800). Запускается при сборке образа.
+Экран блокировки берётся из look-and-feel org.kde.breeze.desktop (свой не делался: ошибка в нём мешает разблокировать сеанс),
+поэтому правим только шрифт у метки со временем и только если это точно Label/Text/Heading. Исходный файл сохраняется как .orig."""
+import os, re, sys
+from pathlib import Path
+ROOTS = [Path(p) for p in os.environ["HYPER_LOCK_ROOTS"].split(":")] if os.environ.get("HYPER_LOCK_ROOTS") else [Path("/usr/share/plasma/look-and-feel/org.kde.breeze.desktop"), Path("/usr/share/sddm/themes/breeze")] + \
+        list(Path("/usr/lib").glob("*/qt6/qml/org/kde/breeze")) + list(Path("/usr/lib/qt6/qml/org/kde/breeze").parent.glob("breeze*"))
+TEXT = ("Label", "Text", "Heading")
+MARK = "// hyperos-font"
+
+def depth1_spans(body):
+    """Строки блока на глубине 1 (без вложенных элементов): [(начало, конец)]"""
+    d, out, i, ls = 0, [], 0, 0
+    for i, ch in enumerate(body):
+        if ch == "{": d += 1
+        elif ch == "}": d -= 1
+        elif ch == "\n":
+            if d == 0: out.append((ls, i + 1))
+            ls = i + 1
+    return out
+
+def patch(path):
+    t = path.read_text(encoding="utf-8")
+    if MARK in t: return "уже"
+    m = re.search(r"formatTime|timeLabel|\.toLocaleTimeString|Qt\.formatDateTime", t)
+    if not m: return "нет часов"
+    d, k = 0, m.start()
+    while k > 0:
+        k -= 1
+        if t[k] == "}": d += 1
+        elif t[k] == "{":
+            if d == 0: break
+            d -= 1
+    else: return "нет блока"
+    head = re.search(r"([A-Za-z0-9_.]+)\s*$", t[:k])
+    if not head or head.group(1).split(".")[-1] not in TEXT: return f"не текст ({head.group(1) if head else '?'})"
+    d, e = 0, k
+    for e in range(k, len(t)):
+        if t[e] == "{": d += 1
+        elif t[e] == "}":
+            d -= 1
+            if d == 0: break
+    body = t[k + 1:e]
+    if re.search(r"^\s*font\s*[:{]", body, re.M): return "font: целиком, пропуск"
+    spans = depth1_spans(body)
+    keep = []
+    for a, b in spans:
+        line = body[a:b]
+        if re.match(r"\s*font\.(family|weight|bold)\s*:", line): continue
+        keep.append(line)
+    new_body = body
+    for a, b in reversed(spans):
+        if re.match(r"\s*font\.(family|weight|bold)\s*:", body[a:b]): new_body = new_body[:a] + new_body[b:]
+    new_body = re.sub(r"(font\.pointSize\s*:\s*)(\d+(?:\.\d+)?)(\s*(?:\n|;|\}))", lambda mm: f"{mm.group(1)}{round(float(mm.group(2)) * 1.5)}{mm.group(3)}", new_body, count=1)
+    ins = f'\n{MARK}\nfont.family: "Inter"\nfont.weight: Font.ExtraBold\n'
+    out = t[:k + 1] + ins + new_body + t[e:]
+    path.with_suffix(path.suffix + ".orig").write_text(t, encoding="utf-8")
+    path.write_text(out, encoding="utf-8")
+    return "исправлено"
+
+done = 0
+for r in ROOTS:
+    if not r.exists(): continue
+    for f in r.rglob("*.qml"):
+        try: txt = f.read_text(encoding="utf-8")
+        except Exception: continue
+        if f.name != "Clock.qml" and "formatTime" not in txt: continue
+        res = patch(f); print(f"hyper-lockfont: {f}: {res}")
+        done += res == "исправлено"
+print(f"hyper-lockfont: изменено файлов: {done}")
+sys.exit(0)

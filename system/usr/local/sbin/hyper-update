@@ -1,0 +1,84 @@
+#!/bin/bash
+set -uo pipefail; export LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin
+LOG=/tmp/hyper-update.log; SRC=/run/hyper-update/src; T=/run/hyper-update/target
+prog() { printf 'PROGRESS|%s|%s|%s\n' "$1" "$2" "${3:-}"; echo "[$1] $2 ${3:-}" >> "$LOG"; }
+die() { prog 0 ERROR "$*"; exit 1; }
+[ "$(id -u)" = 0 ] || die "root"
+
+find_all() {
+  local live d f m; m=$(mktemp -d); live=$(findmnt -no SOURCE /cdrom 2>/dev/null)
+  while read -r d f; do
+    case "$f" in ext4|btrfs|xfs) ;; *) continue ;; esac
+    [ "$d" = "$live" ] && continue; findmnt -rno TARGET "$d" >/dev/null 2>&1 && continue
+    local o=ro; [ "$f" = ext4 ] && o=ro,noload; [ "$f" = xfs ] && o=ro,norecovery
+    mount -t "$f" -o "$o" "$d" "$m" 2>/dev/null || continue
+    [ -f "$m/usr/share/hyperos/common.py" ] && [ -f "$m/etc/fstab" ] && [ -f "$m/etc/passwd" ] && python3 -I - "$d" "$m" <<'PY'
+import json, re, subprocess, sys
+d, m = sys.argv[1:]
+def rd(p):
+    try: return open(m + p, errors="replace").read()
+    except OSError: return ""
+def disk():
+    try: return subprocess.run(["lsblk", "-sndo", "MODEL", d], capture_output=True, text=True).stdout.strip() or subprocess.run("lsblk -snlo MODEL,TYPE " + d + " | grep disk", shell=True, capture_output=True, text=True).stdout.rsplit("disk", 1)[0].strip()
+    except OSError: return ""
+v = re.search(r'^PRETTY_NAME="?([^"\n]*)', rd("/etc/os-release") or rd("/usr/lib/os-release"), re.M); l = re.search(r"^LANG=\"?(\w\w)", rd("/etc/default/locale"), re.M)
+u = [(x[4].split(",")[0] or x[0]) for x in (q.split(":") for q in rd("/etc/passwd").splitlines()) if len(x) > 6 and x[2].isdigit() and 1000 <= int(x[2]) < 60000]
+print(json.dumps({"dev": d, "name": v[1] if v else "HyperOS", "lang": l[1] if l else "ru", "users": u, "disk": disk()}, ensure_ascii=False), flush=True)
+PY
+    umount "$m"
+  done < <(lsblk -lnpo NAME,FSTYPE)
+  rmdir "$m"
+}
+
+leave() { set +e; for x in run sys proc dev/pts dev; do umount -l "$T/$x" 2>/dev/null; done; [ -n "${HYPER_UPDATE_TARGET:-}" ] || umount "$T" 2>/dev/null; umount "$SRC" 2>/dev/null; }
+
+run() {
+  local dev=$1 q list old st bk n rc; : > "$LOG"; mkdir -p "$SRC" "$T"; trap leave EXIT
+  prog 2 PREPARE
+  if [ -n "${HYPER_UPDATE_SRC:-}" ]; then mount --bind "$HYPER_UPDATE_SRC" "$SRC" || die "src"
+  else
+    q=$(ls /cdrom/casper/filesystem.squashfs /run/live/medium/casper/filesystem.squashfs 2>/dev/null | head -1); [ -n "$q" ] || die "На флешке не найден образ системы"
+    mount -t squashfs -o ro,loop "$q" "$SRC" 2>>"$LOG" || die "Образ на флешке не читается"
+  fi
+  list="$SRC/usr/share/hyperos/update.list"; [ -s "$list" ] || die "В образе нет списка файлов для обновления"
+  if [ -n "${HYPER_UPDATE_TARGET:-}" ]; then T=$HYPER_UPDATE_TARGET
+  else
+    find_all | grep -F "\"dev\": \"$dev\"" >/dev/null || die "HyperOS на $dev не найдена"
+    case "$(blkid -s TYPE -o value "$dev")" in ext4) fsck.ext4 -p "$dev" >>"$LOG" 2>&1; rc=$?; [ $rc -le 1 ] || die "На диске ошибки: сначала проверьте его (fsck $dev)" ;; esac
+    mount "$dev" "$T" 2>>"$LOG" || die "Диск не открывается для записи"
+  fi
+  [ -f "$T/usr/share/hyperos/common.py" ] || die "Это не HyperOS"
+  n=$(df -Pm "$T" | awk 'NR==2{print $4}'); [ "${n:-0}" -ge 2500 ] || die "На диске мало места: нужно 2,5 ГБ, свободно $n МБ"
+
+  prog 6 COPY
+  st=$(date +%Y%m%d-%H%M%S); bk="/var/backups/hyperos/$st"; mkdir -p "$T$bk"; old=$(mktemp); cp "$T/usr/share/hyperos/update.list" "$old" 2>/dev/null
+  local skip=() k1 k2; k1=$(awk '/^Package: kwin-wayland$/{f=1} f&&/^Version:/{print $2; exit}' "$SRC/var/lib/dpkg/status"); k2=$(awk '/^Package: kwin-wayland$/{f=1} f&&/^Version:/{print $2; exit}' "$T/var/lib/dpkg/status")
+  [ "$k1" = "$k2" ] || { skip=(--exclude='/usr/lib/x86_64-linux-gnu/qt6/plugins/kwin/**'); echo "KWin на компьютере $k2, в образе $k1: эффекты оставлены прежние" >> "$LOG"; }
+  set +e
+  rsync -aAXH --files-from="$list" "${skip[@]}" --backup --backup-dir="$T$bk" --info=progress2 --no-inc-recursive "$SRC/" "$T/" 2>>"$LOG" | stdbuf -oL tr '\r' '\n' \
+    | awk '{for(i=1;i<=NF;i++) if($i ~ /^[0-9]+%$/){p=substr($i,1,length($i)-1)+0; if(p!=l){l=p; printf "PROGRESS|%d|COPY|%d%%\n", 6+int(p*56/100), p; fflush()}}}'
+  rc=${PIPESTATUS[0]}; [ "$rc" = 0 ] || die "Копирование прервалось (код $rc). Запустите обновление ещё раз: данные на месте"
+  if [ -s "$old" ]; then comm -23 <(sort "$old") <(sort "$list") | while read -r f; do case "$f" in *..*|/*) continue ;; esac; [ -e "$T/$f" ] || [ -L "$T/$f" ] || continue
+    grep -qsxF "/$f" "$T"/var/lib/dpkg/info/*.list && continue; mkdir -p "$T$bk/$(dirname "$f")"; mv "$T/$f" "$T$bk/$f"; done; fi
+  ls -1d "$T"/var/backups/hyperos/*/ 2>/dev/null | sort | head -n -2 | while read -r x; do rm -rf "$x"; done
+
+  prog 64 SYSTEM
+  for x in dev dev/pts proc sys run; do mount --bind "/$x" "$T/$x" 2>>"$LOG"; done
+  chroot "$T" /bin/bash -s >>"$LOG" 2>&1 <<'IN'
+export DEBIAN_FRONTEND=noninteractive PATH=/usr/sbin:/usr/bin:/sbin:/bin
+groupadd -f gamemode; getent passwd | awk -F: '$3>=1000 && $3<60000{print $1}' | while read -r u; do usermod -aG gamemode "$u"; done
+ldconfig; glib-compile-schemas /usr/share/glib-2.0/schemas; gtk-update-icon-cache -qf /usr/share/icons/HyperOS; update-desktop-database -q /usr/share/applications; fc-cache -s
+rm -rf /var/cache/apparmor/*; rm -f /var/lib/hyperos/oobe-login-used
+[ -x /usr/local/bin/hyper-lockscreen-sync ] && /usr/local/bin/hyper-lockscreen-sync
+exit 0
+IN
+  if [ -z "${HYPER_UPDATE_QUICK:-}" ]; then
+    prog 72 BOOT
+    chroot "$T" update-initramfs -u -k all >>"$LOG" 2>&1 || die "Не пересобрался начальный образ загрузки. Старая загрузка цела, данные на месте"
+    prog 92 BOOT
+    cp "$T/boot/grub/grub.cfg" "$T/boot/grub/grub.cfg.hyperos-old" 2>/dev/null
+    chroot "$T" update-grub >>"$LOG" 2>&1 && [ -s "$T/boot/grub/grub.cfg" ] || { cp "$T/boot/grub/grub.cfg.hyperos-old" "$T/boot/grub/grub.cfg"; echo "меню загрузки оставлено прежним" >> "$LOG"; }
+  fi
+  prog 97 FINISH; mkdir -p "$T/var/log/hyperos"; cp "$LOG" "$T/var/log/hyperos/update-$st.log"; sync; leave; trap - EXIT; prog 100 DONE
+}
+case "${1:-}" in find) find_all ;; run) [ -n "${2:-}" ] || die "не указан раздел"; run "$2" ;; *) echo "использование: hyper-update find | run <раздел>"; exit 2 ;; esac

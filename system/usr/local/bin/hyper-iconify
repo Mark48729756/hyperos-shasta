@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""hyper-iconify: приводит иконки ВСЕХ приложений к форме «суперэллипс» (|x|^n+|y|^n=1, n=5).
+Для каждого приложения из .desktop, у которого ещё нет иконки в теме HyperOS, берёт исходную иконку (Breeze/hicolor),
+кладёт её в суперэллипс (форма и правила как в /usr/share/hyperos/common.py) и сохраняет в тему HyperOS.
+Запускается при сборке образа и после каждой установки пакетов (apt), поэтому новые приложения тоже получают такую форму.
+  hyper-iconify [--quiet] [--force] [--out DIR] [--apps DIR ...] [--theme ИМЯ]"""
+import argparse, os, sys
+from pathlib import Path
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+sys.path.insert(0, "/usr/share/hyperos")
+sys.path.insert(1, str(Path(__file__).resolve().parent.parent.parent / "share" / "hyperos"))
+from PyQt6.QtCore import QSize, Qt
+from PyQt6.QtGui import QGuiApplication, QIcon, QPixmap
+from common import squircle_icon
+
+SIZES = (512, 256, 128, 64, 48, 32)
+
+def desktop_icons(dirs):
+    names = set()
+    for d in dirs:
+        for f in Path(d).glob("*.desktop"):
+            try:
+                kv = {}
+                for line in f.read_text(errors="ignore").splitlines():
+                    if line.startswith("[") and kv: break
+                    if "=" in line and not line.startswith("#"): k, v = line.split("=", 1); kv.setdefault(k.strip(), v.strip())
+                if kv.get("Type") == "Application" and kv.get("Icon") and not kv["Icon"].startswith("/"): names.add(kv["Icon"])
+            except OSError: pass
+    return sorted(names)
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--quiet", action="store_true"); ap.add_argument("--force", action="store_true")
+    ap.add_argument("--out", default="/usr/share/icons/HyperOS")
+    ap.add_argument("--apps", nargs="*", default=["/usr/share/applications", "/var/lib/flatpak/exports/share/applications"])
+    ap.add_argument("--theme", default="breeze")
+    ap.add_argument("--search", nargs="*", default=[])
+    a = ap.parse_args()
+    app = QGuiApplication(sys.argv[:1])
+    QIcon.setThemeSearchPaths(QIcon.themeSearchPaths() + a.search)
+    QIcon.setThemeName(a.theme); QIcon.setFallbackThemeName("hicolor")
+    out = Path(a.out); made = 0
+    for name in desktop_icons(a.apps):
+        if not a.force and (out / "512x512/apps" / f"{name}.png").exists(): continue
+        if (out / "scalable/apps" / f"{name}.svg").exists() and not a.force: continue
+        ic = QIcon.fromTheme(name)
+        if ic.isNull(): continue
+        avail = max((s.width() for s in ic.availableSizes()), default=0)
+        scalable = avail == 0 or avail >= 1024 or any(s.width() >= 256 for s in ic.availableSizes())
+        if not scalable and avail < 64: continue
+        src = ic.pixmap(QSize(512, 512))
+        if src.isNull(): continue
+        big = squircle_icon(src.scaled(512, 512, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation), 512)
+        for s in SIZES:
+            d = out / f"{s}x{s}/apps"; d.mkdir(parents=True, exist_ok=True)
+            (big if s == 512 else big.scaled(s, s, Qt.AspectRatioMode.IgnoreAspectRatio, Qt.TransformationMode.SmoothTransformation)).save(str(d / f"{name}.png"), "PNG")
+        made += 1
+    if not a.quiet: print(f"hyper-iconify: новых иконок {made}")
+    if made: os.utime(out, None)
+    return 0
+
+if __name__ == "__main__": sys.exit(main())

@@ -1,0 +1,56 @@
+#!/usr/bin/python3 -I
+"""Экран входа должен выглядеть как экран блокировки: те же обои, часы и глубина. У экрана входа свой пользователь (sddm),
+в домашнюю папку он не заглядывает, поэтому вид последнего вошедшего складываем в /var/lib/hyperos/login.
+
+Чужие файлы читаем только от имени их хозяина: иначе ссылкой вместо картинки можно было бы вытащить любой файл системы.
+В look.qml попадают только проверенные значения и наши собственные пути: код из настроек пользователя сюда не проходит."""
+import configparser, os, pwd, re, subprocess
+from pathlib import Path
+
+OUT = Path("/var/lib/hyperos/login"); DEPTH = "/usr/share/hyperos/lockscreen/depth/HyperWave-Ember.png"
+WALL = "/usr/share/wallpapers/HyperWave-Ember/contents/images/3840x2160.jpg"
+DY = {"helv": 0.1, "round": 0.1, "space": 0.06, "book": 0.1, "neon": 0.05, "two": 0.0}
+SAFE = re.compile(r"/usr/share/(wallpapers|hyperos)/[A-Za-z0-9_./-]+\Z")
+
+def last_user():
+    c = configparser.ConfigParser(interpolation=None, strict=False)
+    try: c.read("/var/lib/sddm/state.conf"); u = c.get("Last", "User", fallback="")
+    except (configparser.Error, OSError): u = ""
+    for e in ([pwd.getpwnam(u)] if u and any(p.pw_name == u for p in pwd.getpwall()) else []) + sorted(pwd.getpwall(), key=lambda p: p.pw_uid):
+        if 1000 <= e.pw_uid < 60000 and not e.pw_shell.endswith(("nologin", "false")): return e
+    return None
+
+def read_as(user, path, limit):
+    r = subprocess.run(["/usr/sbin/runuser", "-u", user, "--", "/usr/bin/head", "-c", str(limit + 1), "--", path], capture_output=True, timeout=5, env={"PATH": "/usr/bin:/bin"})
+    return r.stdout if r.returncode == 0 and 0 < len(r.stdout) <= limit else b""
+
+def put(path, data):
+    if path.is_file() and path.read_bytes() == data: return
+    t = path.with_name(path.name + ".tmp"); t.write_bytes(data); t.chmod(0o644); t.replace(path)
+
+def picture(user, path, name):
+    """Путь к картинке, которую может прочесть экран входа. Системные обои берём на месте, свои копируем."""
+    if not path: return ""
+    if SAFE.match(path) and ".." not in path and Path(path).is_file(): return path
+    data = read_as(user, path, 40 << 20)
+    if not (data[:3] == b"\xff\xd8\xff" or data[:8] == b"\x89PNG\r\n\x1a\n" or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")): return ""
+    put(OUT / name, data); return str(OUT / name)
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True); OUT.chmod(0o755)
+    kind, glass, wall, front, dy = "helv", True, WALL, DEPTH, DY["helv"]; e = last_user()
+    if e:
+        try:
+            c = configparser.ConfigParser(interpolation=None, strict=False); c.read_string(read_as(e.pw_name, f"{e.pw_dir}/.config/hyperos/lock.ini", 65536).decode("utf-8", "replace"))
+            s = {k: v.strip().strip('"').replace("\\\\", "\\") for k, v in c.items("lock")} if c.has_section("lock") else {}
+            if s.get("type") in DY: kind = s["type"]
+            glass = s.get("glass", "1") != "0"; dy = DY[kind]
+            if s.get("wall"):
+                w = picture(e.pw_name, s.get("crop") or s["wall"], "wall.img")
+                if w: wall, front, dy = w, picture(e.pw_name, "" if s.get("video") else s.get("front", ""), "front.img"), min(0.3, max(0.0, float(s.get("dy") or 0)))
+            elif "front" in s:
+                front = DEPTH if s["front"] else ""; dy = min(0.3, max(0.0, float(s.get("dy") or 0)))
+        except (configparser.Error, OSError, ValueError, subprocess.SubprocessError): pass
+    put(OUT / "look.qml", (f'import QtQuick\nItem {{ property string type: "{kind}"; property bool glass: {str(glass).lower()}; property string wall: "{wall}"; property string front: "{front}"; property real dy: {dy:.4f} }}\n').encode())
+
+main()

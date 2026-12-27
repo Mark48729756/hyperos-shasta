@@ -1,0 +1,26 @@
+#!/usr/bin/python3
+"""hyper-panel theme [dark|light] - печатает тему Plasma для верхней строки; hyper-panel apply - ставит её.
+В тёмной теме строка тёмная с белым текстом. В светлой она прозрачная, и цвет текста зависит от обоев: на тёмном верхе чёрный текст не читался."""
+import subprocess, sys
+sys.path.insert(0, "/usr/share/hyperos")
+
+def pick(dark):
+    if dark: return "HyperOSDark"
+    try:
+        from PyQt6.QtCore import QRect, QSize
+        from PyQt6.QtGui import QImageReader
+        from common import wallpaper_path
+        r = QImageReader(wallpaper_path()); r.setAutoTransform(True); r.setScaledSize(QSize(64, 36)); im = r.read()
+        if im.isNull(): return "HyperOS"
+        c = [im.pixelColor(x, y) for y in range(2) for x in range(64)]
+        lum = sum(.2126 * p.redF() + .7152 * p.greenF() + .0722 * p.blueF() for p in c) / len(c)
+        return "HyperOSClear" if lum < .42 else "HyperOS"
+    except Exception: return "HyperOS"
+
+def get(*a): return subprocess.run(["kreadconfig6", *a], capture_output=True, text=True, timeout=10).stdout.strip()
+
+cmd = sys.argv[1] if len(sys.argv) > 1 else "apply"
+dark = sys.argv[2] == "dark" if len(sys.argv) > 2 else "dark" in get("--file", "kdeglobals", "--group", "General", "--key", "ColorScheme").lower()
+want = pick(dark)
+if cmd == "theme": print(want)
+elif get("--file", "plasmarc", "--group", "Theme", "--key", "name") != want: subprocess.run(["plasma-apply-desktoptheme", want], capture_output=True, timeout=20)

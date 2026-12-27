@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Store
+Name[ru]=Магазин
+Name[uk]=Крамниця
+Name[kk]=Дүкен
+Icon=org.kde.discover
+Exec=env QT_QPA_PLATFORM=xcb python3 /usr/share/hyperos/apps/store/hyperstore.py %u
+StartupWMClass=hyperstore
+Categories=System;PackageManager;
+MimeType=x-scheme-handler/appstream;

@@ -1,0 +1,9 @@
+#!/bin/bash
+grep -q 'boot=casper' /proc/cmdline || exit 0
+M=/run/hyperos-live-desktop
+session() { local f done=0; for f in /etc/sddm.conf /etc/sddm.conf.d/*.conf; do [ -f "$f" ] && grep -q '^Session=' "$f" && { sed -i "s/^Session=.*/Session=$1/" "$f"; done=1; }; done; [ $done = 1 ]; }
+case "$1" in
+  boot) grep -qw hyperos.installer=1 /proc/cmdline && [ ! -e $M ] && [ -f /usr/share/wayland-sessions/hyperos-installer.desktop ] && session hyperos-installer.desktop ;;
+  live) : > $M; session plasma.desktop; systemctl restart --no-block sddm.service ;;
+esac
+exit 0

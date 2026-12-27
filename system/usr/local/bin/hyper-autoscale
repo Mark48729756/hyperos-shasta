@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""HyperOS: автоматический подбор масштаба Dock/Launchpad под разрешение/DPI экрана
+(не трогает масштаб Qt/Plasma — это отдельная системная настройка KDE, шрифты и системные приложения).
+Пишет ~/.config/hyperos/scale.json {"scale":1.25,"width":...,"height":...,"dpi":...}; его читает common.get_scale()
+(Dock уже сам перечитывает ~/.config/hyperdock.json каждые 400мс — отдельный перезапуск не нужен).
+Правит "size" в ~/.config/hyperdock.json, только если там "autoSize": true (по умолчанию да; выключается,
+если подвинуть ползунок "Размер" вручную в Настройках -> Рабочий стол и Dock, см. hypersettings.py/Settings.qml).
+
+Честно: в виртуалке (VirtualBox и т.п.) виртуальный монитор обычно не отдаёт реальные физические мм (EDID пустой
+или заглушка) — xrandr в таком случае покажет "0mm x 0mm" или абсурдные значения. Физический DPI на этом основании
+не считаем: масштаб подбираем по пиксельной ширине экрана (тот же принцип, что у большинства "авто-масштабов" для
+виртуальных дисплеев). Если EDID реальный и xrandr отдаёт честные мм, считаем DPI по ним и это в приоритете.
+НЕ проверено: на живой сессии (нужен запущенный Xwayland/xrandr и реальная смена разрешения), поведение при
+нескольких подключённых мониторах (берётся первый "connected", остальные игнорируются).
+Запуск: автостарт (hyper-autoscale.desktop) при входе; с --watch следит за сменой разрешения (ресайз окна
+VirtualBox с "Автоматически изменять размер гостевого экрана", подключение монитора) и пересчитывает заново.
+Лог: ~/.cache/hyperos/autoscale.log"""
+import json, re, subprocess, sys, time
+from pathlib import Path
+
+CFG_DOCK = Path.home() / ".config/hyperdock.json"
+CFG_SCALE = Path.home() / ".config/hyperos/scale.json"
+LOG = Path.home() / ".cache/hyperos/autoscale.log"
+BASE_SIZE = 80
+SIZE_MIN, SIZE_MAX = 48, 112
+BUCKETS = [(0, 1366, 1.0), (1366, 1920, 1.0), (1920, 2560, 1.1), (2560, 3200, 1.25), (3200, 3840, 1.35), (3840, 1 << 30, 1.4)]
+
+
+def log(msg):
+    try:
+        LOG.parent.mkdir(parents=True, exist_ok=True)
+        with LOG.open("a") as f: f.write(time.strftime("%H:%M:%S ") + str(msg) + "\n")
+    except OSError:
+        pass
+
+
+def detect():
+    """(ширина, высота, dpi|None) по первому подключённому выводу xrandr (XWayland, как у Dock/меню/Spotlight)."""
+    try:
+        out = subprocess.run(["xrandr", "--current"], capture_output=True, text=True, timeout=3).stdout
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return None
+    m = re.search(r"^\S+ connected(?: primary)? (\d+)x(\d+)\+\d+\+\d+.*?(?:(\d+)mm x (\d+)mm)?\s*$", out, re.MULTILINE)
+    if not m:
+        m2 = re.search(r"(\d+)x(\d+)\s+[\d.]+\*", out)
+        if not m2:
+            return None
+        return int(m2.group(1)), int(m2.group(2)), None
+    w, h = int(m.group(1)), int(m.group(2))
+    dpi = None
+    if m.group(3) and int(m.group(3)) > 50:
+        dpi = round(w / (int(m.group(3)) / 25.4), 1)
+    return w, h, dpi
+
+
+def scale_for(w, dpi):
+    if dpi:
+        return max(1.0, min(2.0, round(dpi / 96, 2)))
+    for lo, hi, s in BUCKETS:
+        if lo <= w < hi:
+            return s
+    return 1.0
+
+
+def run_once():
+    d = detect()
+    if not d:
+        log("xrandr недоступен или нет подключённого вывода: масштаб не менялся")
+        return
+    w, h, dpi = d
+    scale = scale_for(w, dpi)
+    try:
+        CFG_SCALE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = CFG_SCALE.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"scale": scale, "width": w, "height": h, "dpi": dpi}))
+        tmp.replace(CFG_SCALE)
+    except OSError as e:
+        log(f"не удалось записать scale.json: {e}")
+
+    try:
+        cur = json.loads(CFG_DOCK.read_text())
+        if isinstance(cur, list):
+            cur = {"pins": cur}
+    except Exception:
+        cur = {}
+    if cur.get("autoSize", True):
+        size = max(SIZE_MIN, min(SIZE_MAX, round(BASE_SIZE * scale / 4) * 4))
+        if cur.get("size") != size:
+            cur["size"] = size
+            try:
+                CFG_DOCK.parent.mkdir(parents=True, exist_ok=True)
+                t2 = CFG_DOCK.with_suffix(".tmp")
+                t2.write_text(json.dumps(cur))
+                t2.replace(CFG_DOCK)
+            except OSError as e:
+                log(f"не удалось записать hyperdock.json: {e}")
+        log(f"{w}x{h} dpi={dpi} -> scale={scale}, размер Dock={size}")
+    else:
+        log(f"{w}x{h} dpi={dpi} -> scale={scale} (autoSize=false: размер Dock не трогаю)")
+
+
+def watch():
+    """Пересчёт при смене разрешения: сначала пробуем udevadm (события DRM), иначе опрос раз в 5с."""
+    while True:
+        try:
+            p = subprocess.Popen(["udevadm", "monitor", "--udev", "--subsystem-match=drm"],
+                                  stdout=subprocess.PIPE, text=True)
+        except FileNotFoundError:
+            log("udevadm недоступен: слежу опросом (раз в 5с)")
+            last = None
+            while True:
+                time.sleep(5)
+                d = detect()
+                if d and d[:2] != last:
+                    last = d[:2]
+                    run_once()
+            return
+        for _ in p.stdout:
+            time.sleep(1.5)
+            run_once()
+        p.wait()
+
+
+if __name__ == "__main__":
+    run_once()
+    if "--watch" in sys.argv:
+        watch()

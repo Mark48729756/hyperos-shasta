@@ -1,0 +1,9 @@
+#!/bin/bash
+if grep -qs 'NOPASSWD' /etc/sudoers.d/hyperos-admin 2>/dev/null; then rm -f /etc/sudoers.d/hyperos-admin /etc/hyperos/admin-auto; fi
+C=/etc/sddm.conf.d/20-hyperos-oobe.conf
+[ -f "$C" ] || exit 0
+U=$(sed -n 's/^User=//p' "$C" | head -1)
+H=$(getent passwd "$U" | cut -d: -f6)
+USED=/var/lib/hyperos/oobe-login-used
+if [ -z "$U" ] || [ -e "$USED" ] || [ -e "$H/.config/.hyperos-oobe" ]; then rm -f "$C"; else mkdir -p /var/lib/hyperos && touch "$USED" || rm -f "$C"; fi
+exit 0

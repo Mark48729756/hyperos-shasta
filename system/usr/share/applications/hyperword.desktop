@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=HyperWord
+GenericName=Текстовый редактор
+Comment=Документы (.docx), HTML, Markdown, PDF
+Icon=hyperword
+Exec=env QT_QPA_PLATFORM=xcb python3 /usr/share/hyperos/apps/office/hyperword.py %f
+StartupWMClass=hyperword
+Categories=Office;WordProcessor;
+Keywords=word;docx;документ;текст;офис;writer;
+MimeType=application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/vnd.oasis.opendocument.text;application/msword;application/rtf;text/rtf;

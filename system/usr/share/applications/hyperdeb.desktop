@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Package Installer
+Name[ru]=Установщик пакетов
+Name[uk]=Встановлювач пакетів
+Name[kk]=Пакет орнатқыш
+Comment=Установка .deb: перетащите иконку в «Приложения»
+Icon=hyperinstaller
+Exec=python3 /usr/share/hyperos/apps/installer/hyperdeb.py %f
+MimeType=application/vnd.debian.binary-package;application/x-deb;application/x-debian-package;
+StartupWMClass=hyperdeb
+NoDisplay=true

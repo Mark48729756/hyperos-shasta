@@ -1,0 +1,10 @@
+#!/bin/bash
+if [ "$(id -u)" != 0 ]; then
+  e=(); for v in XDG_RUNTIME_DIR WAYLAND_DISPLAY DISPLAY XAUTHORITY QT_QPA_PLATFORM XCURSOR_THEME XCURSOR_SIZE LANG LC_ALL XDG_CURRENT_DESKTOP XDG_SESSION_TYPE QT_SCALE_FACTOR; do [ -n "${!v}" ] && e+=("$v=${!v}"); done
+  exec sudo /usr/bin/env "${e[@]}" "$0" "$@"
+fi
+for m in $(findmnt -rno TARGET 2>/dev/null | grep -E '^/mnt(/|$)' | sort -r); do umount -l "$m" 2>/dev/null; done
+swapoff /mnt/swapfile 2>/dev/null
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland;xcb}"
+python3 /usr/share/hyperos/apps/setup/hypersetup.py "$@" && exit 0
+exec /opt/shasta-installer/shasta-installer "$@"

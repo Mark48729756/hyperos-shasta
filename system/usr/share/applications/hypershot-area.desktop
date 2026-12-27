@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Screenshot: area
+Name[ru]=Снимок области
+Name[uk]=Знімок області
+Name[kk]=Аймақ суреті
+Icon=spectacle
+Exec=env QT_QPA_PLATFORM=xcb python3 /usr/share/hyperos/apps/shot/hypershot.py --area
+StartupWMClass=hypershot
+Categories=Utility;
+Keywords=screenshot;скриншот;снимок;экран;
+X-HyperOS=true
+NoDisplay=true
+X-KDE-Shortcuts=Ctrl+Shift+4

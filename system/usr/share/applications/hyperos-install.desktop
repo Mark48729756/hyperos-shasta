@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install HyperOS
+Name[ru]=Установить HyperOS
+Name[uk]=Встановити HyperOS
+Name[kk]=HyperOS орнату
+Exec=/usr/local/bin/hyper-install
+Icon=hyperinstaller
+Terminal=false
+Categories=System;

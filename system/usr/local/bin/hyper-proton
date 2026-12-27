@@ -1,0 +1,29 @@
+#!/bin/bash
+[ $# -ge 1 ] || { echo "использование: hyper-proton программа.exe [аргументы]"; exit 2; }
+PROTON_DIR="$(ls -d /usr/share/hyperos/proton/*/ 2>/dev/null | head -n1)"
+PFX="${HYPER_PROTON_PREFIX:-$HOME/.local/share/hyperos-proton}"
+mkdir -p "$PFX"
+f=$(realpath -- "$1" 2>/dev/null) && [ -f "$f" ] && { shift; set -- "$f" "$@"; cd -- "$(dirname -- "$f")" || true; }
+ulimit -n "$(ulimit -Hn)" 2>/dev/null
+
+S="$PFX/shaders"; mkdir -p "$S"
+export __GL_SHADER_DISK_CACHE=1 __GL_SHADER_DISK_CACHE_PATH="$S" __GL_SHADER_DISK_CACHE_SKIP_CLEANUP=1 MESA_SHADER_CACHE_DIR="$S" MESA_SHADER_CACHE_MAX_SIZE="${MESA_SHADER_CACHE_MAX_SIZE:-5G}" DXVK_STATE_CACHE_PATH="${DXVK_STATE_CACHE_PATH:-$S}" VKD3D_SHADER_CACHE_PATH="${VKD3D_SHADER_CACHE_PATH:-$S}"
+
+if [ -z "$DRI_PRIME$__NV_PRIME_RENDER_OFFLOAD" ]; then
+  n=0; nv=; for d in /sys/bus/pci/devices/*; do case "$(cat "$d/class" 2>/dev/null)" in 0x03*) n=$((n + 1)); [ "$(cat "$d/vendor")" = 0x10de ] && [ -e "$d/driver/module/version" ] && [ "$(cat "$d/boot_vga" 2>/dev/null)" != 1 ] && nv=1 ;; esac; done
+  if [ -n "$nv" ] && [ $n -gt 1 ]; then export __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only
+  elif [ $n -gt 1 ] && ls /sys/class/power_supply/BAT* >/dev/null 2>&1; then export DRI_PRIME=1; fi
+fi
+
+if [ -n "$PROTON_DIR" ] && [ -x "${PROTON_DIR}proton" ]; then
+  export STEAM_COMPAT_DATA_PATH="$PFX" STEAM_COMPAT_CLIENT_INSTALL_PATH="${STEAM_COMPAT_CLIENT_INSTALL_PATH:-$HOME/.steam/steam}"
+  mkdir -p "$STEAM_COMPAT_CLIENT_INSTALL_PATH"
+  [ -e "$PFX/pfx/system.reg" ] || case "${LANG%%_*}" in ru) m="Первый запуск займёт до минуты";; uk) m="Перший запуск триватиме до хвилини";; kk) m="Алғашқы іске қосу бір минутқа дейін созылады";; *) m="The first start takes up to a minute";; esac
+  [ -n "$m" ] && command -v notify-send >/dev/null && (timeout 3 notify-send -a HyperOS -i wine "Proton" "$m" >/dev/null 2>&1 &)
+  GM=$(command -v gamemoderun || ls /usr/games/gamemoderun 2>/dev/null)
+  exec $GM python3 "${PROTON_DIR}proton" run "$@"
+elif command -v wine >/dev/null; then
+  export WINEPREFIX="$PFX/pfx"; exec wine "$@"
+else
+  echo "Proton и Wine не установлены" >&2; exit 1
+fi

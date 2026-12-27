@@ -1,0 +1,5 @@
+#!/bin/bash
+for b in /usr/lib/x86_64-linux-gnu/libexec/kscreenlocker_greet /usr/libexec/kscreenlocker_greet /usr/lib/kscreenlocker_greet; do
+  [ -x "$b" ] && exec "$b" --testing "$@"
+done
+echo "kscreenlocker_greet не найден" >&2; exit 1

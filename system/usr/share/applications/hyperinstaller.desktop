@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=HyperInstaller
+Icon=hyperinstaller
+Exec=python3 /usr/share/hyperos/apps/installer/hyperinstaller.py %f
+MimeType=application/x-hyperos-package;
+NoDisplay=true

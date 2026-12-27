@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=HyperBrowser
+Icon=hyperbrowser
+Exec=hyper-sandbox browser -- python3 /usr/share/hyperos/browser/hyperbrowser.py
+Categories=Network;WebBrowser;

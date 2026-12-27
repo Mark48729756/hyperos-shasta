@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Один раз на пользователя: тачпад (тап = клик, натуральная прокрутка).
+Настройки применяются через D-Bus KWin; потом всё меняется в Системных настройках."""
+import re, subprocess, time
+from pathlib import Path
+
+MARK = Path.home() / ".config" / "hyperos-touchpad.done"
+BUS, MGR, DEV = "org.kde.KWin", "org.kde.KWin.InputDeviceManager", "org.kde.KWin.InputDevice"
+
+def busctl(*a):
+    return subprocess.run(["busctl", "--user", *a], capture_output=True, text=True)
+
+def main():
+    if MARK.exists():
+        return
+    for _ in range(45):
+        r = busctl("get-property", BUS, "/org/kde/KWin/InputDevice", MGR, "devicesSysNames")
+        if r.returncode == 0:
+            break
+        time.sleep(1)
+    else:
+        return
+    for name in re.findall(r'"([^"]+)"', r.stdout):
+        path = f"/org/kde/KWin/InputDevice/{name}"
+        if "true" not in busctl("get-property", BUS, path, DEV, "touchpad").stdout:
+            continue
+        for prop, val in (("tapToClick", "true"), ("tapAndDrag", "true"),
+                          ("naturalScroll", "true"), ("disableWhileTyping", "true")):
+            busctl("set-property", BUS, path, DEV, prop, "b", val)
+    MARK.parent.mkdir(parents=True, exist_ok=True)
+    MARK.touch()
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,8 @@
+#!/bin/bash
+S=/usr/share/hyperos/lockscreen/LockScreen.qml
+[ -f "$S" ] || exit 0
+for D in /usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen /usr/share/plasma/look-and-feel/org.hyperos.shasta/contents/lockscreen; do
+  [ -d "$D" ] || continue
+  cmp -s "$S" "$D/LockScreen.qml" || install -m 644 "$S" "$D/LockScreen.qml"
+done
+exit 0

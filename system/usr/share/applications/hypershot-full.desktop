@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Screenshot: entire screen
+Name[ru]=Снимок всего экрана
+Name[uk]=Знімок усього екрана
+Name[kk]=Бүкіл экран суреті
+Icon=spectacle
+Exec=env QT_QPA_PLATFORM=xcb python3 /usr/share/hyperos/apps/shot/hypershot.py --full
+StartupWMClass=hypershot
+Categories=Utility;
+Keywords=screenshot;скриншот;снимок;экран;
+X-HyperOS=true
+NoDisplay=true
+X-KDE-Shortcuts=Ctrl+Shift+3,Shift+Print

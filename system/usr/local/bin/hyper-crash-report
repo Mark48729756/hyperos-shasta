@@ -1,0 +1,4 @@
+#!/bin/bash
+n=$(journalctl --user -b -q --since "-90 seconds" _COMM=kwin_wayland -o json --output-fields=_PID 2>/dev/null | grep -oE '"_PID" ?: ?"[0-9]+"' | sort -u | wc -l)
+[ "$n" -ge 4 ] && : > /run/hyperos-crash/desktop
+exit 0

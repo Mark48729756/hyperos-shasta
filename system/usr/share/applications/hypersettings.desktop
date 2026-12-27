@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=System Settings
+Name[ru]=Системные настройки
+Name[uk]=Системні параметри
+Name[kk]=Жүйе баптаулары
+Icon=systemsettings
+Exec=python3 /usr/share/hyperos/settings/hypersettings.py
+StartupWMClass=hypersettings
+Categories=System;Settings;
+X-HyperOS=true

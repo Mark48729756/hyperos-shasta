@@ -1,0 +1,39 @@
+#!/usr/bin/python3
+"""Каталог Магазина: из описаний Ubuntu (AppStream) собирает короткий JSON. hyper-store-index <куда>"""
+import glob, gzip, json, os, re, sys
+import yaml
+L = getattr(yaml, "CSafeLoader", yaml.SafeLoader); BASE = "/var/lib/swcatalog"
+CAT = [("game", {"Game"}), ("code", {"Development", "IDE"}), ("create", {"Graphics", "3DGraphics", "RasterGraphics", "VectorGraphics", "Photography"}), ("media", {"AudioVideo", "Audio", "Video", "Player", "Recorder"}),
+       ("net", {"Network", "WebBrowser", "Chat", "Email", "InstantMessaging"}), ("work", {"Office", "WordProcessor", "Finance", "ProjectManagement"}), ("learn", {"Education", "Science"}), ("tool", {"Utility", "System", "Settings"})]
+def tr(d):
+    if not isinstance(d, dict): return str(d or "")
+    return str(d.get("ru") or d.get("C") or d.get("en") or "")
+def icon(origin, ic):
+    for s, k in (("128x128", 128), ("64x64@2", 128), ("64x64", 64), ("48x48", 48)):
+        for c in ic.get("cached") or []:
+            p = f"{BASE}/icons/{origin}/{s}/{c.get('name', '')}"
+            if os.path.exists(p): return p
+    return ""
+def main(out):
+    res = {}
+    for f in sorted(glob.glob(BASE + "/yaml/*.yml.gz")):
+        try: txt = gzip.open(f, "rt", encoding="utf-8").read()
+        except OSError: continue
+        m = re.search(r"^Origin: (\S+)", txt, re.M); org = m.group(1) if m else ""; base = re.search(r"^MediaBaseUrl: (\S+)", txt, re.M); base = base.group(1).rstrip("/") + "/" if base else ""
+        for doc in txt.split("\n---\n"):
+            if "Type: desktop-application" not in doc or "\nPackage: " not in "\n" + doc: continue
+            try: d = yaml.load(doc, Loader=L)
+            except yaml.YAMLError: continue
+            ic = icon(org, d.get("Icon") or {})
+            if not ic: continue
+            cs = set(d.get("Categories") or []); shots = []
+            for s in (d.get("Screenshots") or [])[:6]:
+                t = sorted(s.get("thumbnails") or [], key=lambda x: abs(x.get("width", 0) - 1000)); u = (t[0] if t else s.get("source-image") or {}).get("url", "")
+                if u: shots.append(u if u.startswith("http") else base + u)
+            la = (d.get("Launchable") or {}).get("desktop-id") or [d["ID"] if d["ID"].endswith(".desktop") else d["ID"] + ".desktop"]
+            dev = d.get("Developer") or {}; res[d["Package"] + "/" + d["ID"]] = {"id": d["ID"], "pkg": d["Package"], "name": tr(d.get("Name")), "sum": tr(d.get("Summary")), "desc": tr(d.get("Description")), "cat": next((k for k, v in CAT if cs & v), "tool"),
+                "icon": ic, "shots": shots, "desk": la[0], "dev": tr(dev.get("name")) or tr(d.get("DeveloperName")), "lic": str(d.get("ProjectLicense") or ""), "site": (d.get("Url") or {}).get("homepage", "")}
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True); tmp = out + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f: json.dump(sorted(res.values(), key=lambda a: a["name"].lower()), f, ensure_ascii=False)
+    os.replace(tmp, out); print(len(res))
+if __name__ == "__main__": main(sys.argv[1] if len(sys.argv) > 1 else "/var/cache/hyperos/store.json")

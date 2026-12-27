@@ -1,0 +1,15 @@
+#!/bin/bash
+LOG="$HOME/.cache/hyperdock.log"; mkdir -p "$(dirname "$LOG")"
+[ -f "$LOG" ] && [ "$(stat -c%s "$LOG")" -gt 1000000 ] && : > "$LOG"
+R="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+exec 9>"$R/hyperdock.lock"; flock -n 9 || exit 0
+[ -e "$HOME/.config/.hyperos-oobe" ] || grep -q boot=casper /proc/cmdline || sleep 7
+alive() { [ -z "$WAYLAND_DISPLAY" ] || [ -S "$R/${WAYLAND_DISPLAY##*/}" ]; }
+dock() { echo "$(date +%T) старт dock, платформа $1" >> "$LOG"; QT_QPA_PLATFORM=$1 python3 /usr/share/hyperos/dock/hyperdock.py >> "$LOG" 2>&1 9>&-; }
+bad=0
+while alive; do
+  t=$SECONDS; dock xcb && exit 0
+  if [ $((SECONDS - t)) -gt 20 ]; then bad=0; else bad=$((bad+1)); fi
+  [ $bad -ge 8 ] && { dock wayland; exit; }
+  sleep 1
+done

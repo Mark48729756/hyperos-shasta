@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Инструмент разработчика .hpk: keygen / sign / trust / verify (Ed25519 + ML-DSA-65)."""
+import base64, json, os, shutil, subprocess, sys
+from pathlib import Path
+sys.path.insert(0, "/usr/share/hyperos/apps/installer")
+import hpkverify as hv
+
+KEYS = Path.home() / ".hyperos-keys"
+
+def ossl(*a):
+    r = subprocess.run([hv.OPENSSL, *a], capture_output=True)
+    if r.returncode: sys.exit("openssl: " + r.stderr.decode(errors="replace").strip())
+
+def keygen(name):
+    if not hv.NAME.match(name): sys.exit("имя: буквы, цифры, . _ -")
+    d = KEYS / name; d.mkdir(parents=True, exist_ok=True, mode=0o700)
+    for alg, stem in (("ED25519", "ed25519"), ("ML-DSA-65", "mldsa65")):
+        key, pub = d / f"{stem}.key.pem", d / f"{stem}.pub.pem"
+        ossl("genpkey", "-algorithm", alg, "-out", str(key)); key.chmod(0o600)
+        ossl("pkey", "-in", str(key), "-pubout", "-out", str(pub))
+    print(f"Ключи: {d}\nОткрытые ключи ({name}/*.pub.pem) раздай пользователям: sudo hyper-hpk trust {name} {d}")
+
+def sign(name, hpk):
+    d, out = KEYS / name, Path(hpk + ".hsig")
+    sigs = {}
+    for stem in ("ed25519", "mldsa65"):
+        tmp = out.with_suffix(f".{stem}.tmp")
+        ossl("pkeyutl", "-sign", "-inkey", str(d / f"{stem}.key.pem"), "-rawin", "-in", hpk, "-out", str(tmp))
+        sigs[stem] = base64.b64encode(tmp.read_bytes()).decode(); tmp.unlink()
+    out.write_text(json.dumps({"signer": name, **sigs}))
+    print("Подписано:", out)
+
+def trust(name, src):
+    if os.geteuid() != 0: sys.exit("нужен sudo")
+    if not hv.NAME.match(name): sys.exit("плохое имя")
+    dst = hv.TRUST / name; dst.mkdir(parents=True, exist_ok=True)
+    for stem in ("ed25519", "mldsa65"):
+        shutil.copy(Path(src) / f"{stem}.pub.pem", dst / f"{stem}.pub.pem")
+    print("Доверенный разработчик добавлен:", name)
+
+def main():
+    a = sys.argv[1:]
+    if len(a) == 2 and a[0] == "keygen": keygen(a[1])
+    elif len(a) == 3 and a[0] == "sign": sign(a[1], a[2])
+    elif len(a) == 3 and a[0] == "trust": trust(a[1], a[2])
+    elif len(a) == 2 and a[0] == "verify": print(*hv.check(a[1]))
+    else: sys.exit("hyper-hpk keygen <имя> | sign <имя> <app.hpk> | trust <имя> <папка с ключами> | verify <app.hpk>")
+
+main()

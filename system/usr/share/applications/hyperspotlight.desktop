@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Search
+Name[ru]=Поиск
+Name[uk]=Пошук
+Name[kk]=Іздеу
+Icon=system-search-symbolic
+Exec=/usr/local/bin/hyper-toggle spotlight
+NoDisplay=true
+X-KDE-Shortcuts=Alt+Space,Meta+Space
+StartupNotify=false

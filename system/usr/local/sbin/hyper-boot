@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Меню загрузки GRUB для Настроек.
+hyper-boot get                                      что есть в меню (права root не нужны)
+hyper-boot dump                                     обновить список пунктов (служба при включении)
+hyper-boot set <меню 0|1> <секунды> <пункт> <другие системы первыми 0|1>
+Своё лежит в /etc/default/grub.d/zz-hyperos-user.cfg и /etc/grub.d/{08,99}_hyperos-*; если новое меню не собралось, всё возвращается как было."""
+import json, os, re, shutil, stat, subprocess, sys
+from pathlib import Path
+CFG, GRUB = Path("/boot/grub/grub.cfg"), Path("/etc/grub.d")
+LIST = Path("/var/lib/hyperos/boot.json")
+USER, OTHER, LAST, PROBER = Path("/etc/default/grub.d/zz-hyperos-user.cfg"), GRUB / "08_hyperos-other", GRUB / "99_hyperos-last", GRUB / "30_os-prober"
+
+def entries(text):
+    """Пункты верхнего уровня. Подменю («дополнительные параметры») не показываем."""
+    out, depth = [], 0
+    for ln in text.splitlines():
+        m = re.match(r"\s*menuentry\s+'((?:[^']|'\\'')*)'(.*)\{\s*$", ln) if depth == 0 else None
+        if m:
+            i = re.search(r"menuentry_id_option\s+'([^']+)'", m[2]) or re.search(r"--id\s+'?([^\s']+)", m[2]); name = m[1].replace("'\\''", "'")
+            out.append({"id": i[1] if i else name, "name": re.sub(r"\s*\((?:on|на) /dev/[^)]*\)$", "", name), "other": "osprober" in (i[1] if i else "")})
+        depth += len(re.findall(r"\{", re.sub(r"\$\{[^}]*\}", "", ln))) - len(re.findall(r"\}", re.sub(r"\$\{[^}]*\}", "", ln))); depth = max(0, depth)
+    return [e for e in out if "uefi-firmware" not in e["id"]]
+
+def get():
+    if "boot=casper" in Path("/proc/cmdline").read_text(): return {"live": True, "entries": [], "menu": True, "timeout": 5, "default": "", "other": False}
+    try: E = entries(CFG.read_text(errors="replace"))
+    except OSError:
+        try: E = json.loads(LIST.read_text())
+        except Exception: E = []
+    u = USER.read_text() if USER.is_file() else ""; g = lambda k, d: (re.search(rf'^{k}="?([^"\n]*)"?$', u, re.M) or [0, d])[1]
+    menu = g("GRUB_TIMEOUT_STYLE", "menu" if any(e["other"] for e in E) else "hidden") == "menu"; t = g("GRUB_TIMEOUT", "5")
+    return {"live": False, "entries": E, "menu": menu, "timeout": int(t) if menu and t.isdigit() else 5, "default": g("GRUB_DEFAULT", ""), "other": OTHER.exists()}
+
+def dump():
+    """Список пунктов для Настроек: при включении компьютера и после каждого изменения."""
+    try: E = entries(CFG.read_text(errors="replace"))
+    except OSError: return
+    LIST.parent.mkdir(parents=True, exist_ok=True); LIST.write_text(json.dumps(E, ensure_ascii=False)); LIST.chmod(0o644)
+
+def put(menu, timeout, default, other):
+    if os.geteuid(): sys.exit("Нужны права администратора")
+    st = get()
+    if st["live"]: sys.exit("В пробном режиме меню загрузки менять нельзя")
+    timeout = min(60, max(1, int(timeout))); ids = {e["id"] for e in st["entries"]}
+    if default not in ids: default = "0"
+    keep = {p: (p.read_bytes(), p.stat().st_mode) if p.is_file() else None for p in (USER, OTHER, LAST, PROBER, CFG)}
+    def back():
+        for p, v in keep.items():
+            if v is None: p.unlink(missing_ok=True)
+            else: p.write_bytes(v[0]); p.chmod(stat.S_IMODE(v[1]))
+    try:
+        style, sec = ("menu", timeout) if menu else ("hidden", 1); USER.parent.mkdir(parents=True, exist_ok=True)
+        USER.write_text(f'# Настройки HyperOS: раздел «Загрузка»\nGRUB_TIMEOUT_STYLE={style}\nGRUB_TIMEOUT={sec}\nGRUB_RECORDFAIL_TIMEOUT={sec}\nGRUB_DEFAULT="{default}"\n'); USER.chmod(0o644)
+        LAST.write_text(f"#!/bin/sh\ncat <<'E'\nset timeout_style={style}\nset timeout={sec}\nE\n"); LAST.chmod(0o755)
+        if other and PROBER.is_file(): shutil.copyfile(PROBER, OTHER); OTHER.chmod(0o755); PROBER.chmod(0o644)
+        else:
+            OTHER.unlink(missing_ok=True)
+            if PROBER.is_file(): PROBER.chmod(0o755)
+        r = subprocess.run(["update-grub"], capture_output=True, text=True, timeout=170)
+        if r.returncode or not CFG.is_file() or subprocess.run(["grub-script-check", str(CFG)], capture_output=True).returncode or not entries(CFG.read_text(errors="replace")): raise RuntimeError((r.stderr.strip() or "?").splitlines()[-1])
+    except Exception as e: back(); sys.exit(f"Меню загрузки не изменено: {e}")
+    dump()
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["set"] and len(sys.argv) == 6: put(sys.argv[2] == "1", sys.argv[3], sys.argv[4], sys.argv[5] == "1")
+    elif sys.argv[1:2] == ["dump"]: dump()
+    else: print(json.dumps(get(), ensure_ascii=False))

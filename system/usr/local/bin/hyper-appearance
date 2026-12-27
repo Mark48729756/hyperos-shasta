@@ -1,0 +1,41 @@
+#!/bin/bash
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}/hyperos"; mkdir -p "$CFG"
+cur_dark() { kreadconfig6 --file kdeglobals --group General --key ColorScheme 2>/dev/null | grep -qi dark; }
+mode="${1:-status}"
+case "$mode" in
+  status) cur_dark && echo dark || echo light; exit 0;;
+  toggle) cur_dark && mode=light || mode=dark;;
+  reapply) cur_dark && mode=dark || mode=light;;
+  login)
+    grep -q boot=casper /proc/cmdline || for i in $(seq 900); do [ -e "$HOME/.config/.hyperos-oobe" ] && break; sleep 2; done; sleep 9; exec "$0" check;;
+  check)
+    n=HyperOS; d=light; cur_dark && { n=HyperOSDark; d=dark; }
+    [ "$(kreadconfig6 --file plasmarc --group Theme --key name)" = "$(/usr/local/bin/hyper-panel theme $d)" ] || exec "$0" reapply
+    [ "$(cat "$CFG/windowstyle" 2>/dev/null)" = breeze ] || [ "$(kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme)" = "__aurorae__svg__$n" ] || exec "$0" reapply
+    exit 0;;
+  dark|light) ;;
+  *) echo "использование: hyper-appearance dark|light|toggle|reapply|status"; exit 1;;
+esac
+[ "$1" = reapply ] || echo "$mode" > "$CFG/appearance.want"
+exec 9>"$CFG/appearance.lock"; flock 9
+[ "$1" = reapply ] || mode=$(cat "$CFG/appearance.want")
+if [ "$mode" = dark ]; then N=HyperOSDark; GS=prefer-dark; else N=HyperOS; GS=prefer-light; fi
+HOLD="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/hyperos-theme-hold"; T0=${EPOCHREALTIME//[.,]/}
+if [ "$1" = reapply ] || [ -n "$HYPER_NOHOLD" ]; then :
+elif gdbus call --session --dest org.kde.KWin --object-path /Effects --method org.kde.kwin.Effects.isEffectLoaded hyperdockglass 2>/dev/null | grep -q true; then trap 'rm -f "$HOLD"' EXIT; : > "$HOLD"; sleep 0.05
+else gdbus call --session --dest org.kde.KWin --object-path /org/kde/KWin/BlendChanges --method org.kde.KWin.BlendChanges.start 850 >/dev/null 2>&1 || true; fi
+G=Breeze; PD=false; [ "$mode" = dark ] && { G=Breeze-Dark; PD=true; }
+( gsettings set org.gnome.desktop.interface color-scheme "$GS"; gsettings set org.gnome.desktop.interface gtk-theme "$G"
+  for v in 3.0 4.0; do kwriteconfig6 --file "gtk-$v/settings.ini" --group Settings --key gtk-application-prefer-dark-theme "$PD"; kwriteconfig6 --file "gtk-$v/settings.ini" --group Settings --key gtk-theme-name "$G"; done ) >/dev/null 2>&1 &
+plasma-apply-desktoptheme "$(/usr/local/bin/hyper-panel theme "$mode" 2>/dev/null || echo "$N")" >/dev/null 2>&1 &
+plasma-apply-colorscheme "$N" >/dev/null 2>&1
+style=$(cat "$CFG/windowstyle" 2>/dev/null); [ "$style" = breeze ] || style=traffic
+if [ "$style" = traffic ]; then lib=org.kde.kwin.aurorae; theme="__aurorae__svg__$N"; else lib=org.kde.breeze; theme=Breeze; fi
+kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library "$lib"
+kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme "$theme"
+kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft XIA
+kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ""
+gdbus call --session --dest org.kde.KWin --object-path /KWin --method org.kde.KWin.reconfigure >/dev/null 2>&1 || true
+wait
+if [ -e "$HOLD" ]; then L=$(( 750000 - (${EPOCHREALTIME//[.,]/} - T0) )); [ $L -lt 200000 ] && L=200000; sleep "0.$(printf %06d $L)"; rm -f "$HOLD"; fi
+echo "$mode" > "$CFG/appearance"

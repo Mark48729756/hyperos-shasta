@@ -1,0 +1,26 @@
+#!/bin/bash
+L="${XDG_CACHE_HOME:-$HOME/.cache}/hyperos"; mkdir -p "$L"
+if ! grep -q boot=casper /proc/cmdline; then for i in $(seq 1 900); do [ -e "$HOME/.config/.hyperos-oobe" ] && break; sleep 2; done; fi
+( while :; do QT_QPA_PLATFORM=xcb python3 /usr/share/hyperos/spotlight/hyperspotlight.py --hidden >>"$L/launchpad.log" 2>&1
+    dbus-send --session --print-reply=literal --dest=org.freedesktop.DBus / org.freedesktop.DBus.NameHasOwner string:org.hyperos.Launchpad 2>/dev/null | grep -q true && sleep 20
+    sleep 3; [ -n "$(pgrep -u "$(id -u)" -x plasmashell)" ] || exit 0; done ) &
+sleep 2
+free() { awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo; }
+warm() { find "$@" -type f -size -90M -print0 2>/dev/null | nice -n 19 ionice -c3 xargs -0 -r -n 200 cat >/dev/null 2>&1; }
+Q=/usr/lib/x86_64-linux-gnu
+G=$Q/libexec/kscreenlocker_greet
+[ -x "$G" ] && [ "$(free)" -gt 600 ] && QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software nice -n 15 timeout 6 "$G" --testing >/dev/null 2>&1
+sleep 3
+[ "$(free)" -gt 900 ] || exit 0
+QT_QPA_PLATFORM=xcb python3 /usr/share/hyperos/control/hypercontrol.py --hidden >>"$L/control.log" 2>&1 &
+warm /usr/share/hyperos/{common.py,brightness.py,ui,dock,spotlight,control,menu,settings,power,about,quicklook} /usr/share/hyperos/apps
+warm /usr/lib/python3/dist-packages/PyQt6 -name '*.so'
+warm $Q/qt6/qml/QtQuick $Q/qt6/qml/QtQml $Q/qt6/plugins/platforms $Q/qt6/plugins/imageformats
+warm $Q -maxdepth 1 -name 'libQt6*.so.6*'
+[ "$(free)" -gt 1300 ] || exit 0
+T="${XDG_DATA_HOME:-$HOME/.local/share}/hyperos/faceid"
+[ -n "$(ls -A "$T" 2>/dev/null)" ] && for d in cv2 mediapipe numpy; do warm /opt/hyperos/faceid-venv/lib/python3*/site-packages/$d; done && warm /usr/share/hyperos/faceid/models
+warm $Q -maxdepth 1 -name 'libKF6*.so.6*'
+warm /usr/bin/konsole $Q/qt6/qml/org/kde/kirigami
+[ "$(free)" -gt 2000 ] && [ -d /usr/lib/firefox ] && find /usr/lib/firefox -maxdepth 1 \( -name 'libxul.so' -o -name 'omni.ja' -o -name 'firefox*' \) -type f -print0 | nice -n 19 ionice -c3 xargs -0 -r cat >/dev/null 2>&1
+exit 0

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Name[ru]=Калькулятор
+Name[uk]=Калькулятор
+Name[kk]=Калькулятор
+Icon=kcalc
+Exec=env QT_QPA_PLATFORM=xcb python3 /usr/share/hyperos/apps/calc/hypercalc.py
+StartupWMClass=hypercalc
+Categories=Utility;Calculator;
+Keywords=calculator;калькулятор;счёт;calc;
+X-HyperOS=true

@@ -1,0 +1,16 @@
+#!/bin/bash
+D=/usr/share/hyperos
+case "$1" in
+  control)   s=$D/control/hypercontrol.py
+    [ "$(dbus-send --session --print-reply=literal --reply-timeout=700 --dest=org.freedesktop.DBus / org.freedesktop.DBus.NameHasOwner string:org.hyperos.Control 2>/dev/null | tr -d ' ')" = "booleantrue" ] \
+      && exec dbus-send --session --type=method_call --dest=org.hyperos.Control /Control org.hyperos.Control.Toggle ;;
+  menu)      s=$D/menu/hypermenu.py ;;
+  spotlight) exec /usr/local/bin/hyper-launchpad spot ;;
+  *) echo "использование: hyper-toggle control|menu|spotlight"; exit 1 ;;
+esac
+[ "$1" = control ] || { pkill -f -- "python3 $s" && exit 0; }
+L="${XDG_CACHE_HOME:-$HOME/.cache}/hyperos"; mkdir -p "$L"
+[ -z "$DISPLAY" ] && export DISPLAY=:0
+QT_QPA_PLATFORM=xcb python3 "$s" >>"$L/$1.log" 2>&1; rc=$?
+case $rc in 0|130|137|143) exit 0 ;; esac
+QT_QPA_PLATFORM=wayland python3 "$s" >>"$L/$1.log" 2>&1

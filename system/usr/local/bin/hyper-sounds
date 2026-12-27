@@ -1,0 +1,11 @@
+#!/bin/bash
+SRC=/usr/share/sounds/hyperos/stereo
+for theme in ocean oxygen freedesktop; do
+  D=/usr/share/sounds/$theme/stereo
+  [ -d "$D" ] || continue
+  for f in audio-volume-change.oga trash-empty.oga; do
+    [ -f "$SRC/$f" ] || continue
+    if [ "$theme" = ocean ] || [ -f "$D/$f" ]; then cmp -s "$SRC/$f" "$D/$f" || install -m 644 "$SRC/$f" "$D/$f"; fi
+  done
+done
+exit 0

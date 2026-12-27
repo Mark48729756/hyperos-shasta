@@ -1,0 +1,11 @@
+#!/bin/bash
+set -e
+FAM=${1:?"использование: hyper-setfont 'Имя шрифта'"}
+SPEC="$FAM,10,-1,5,50,0,0,0,0,0"
+for key in font menuFont toolBarFont smallestReadableFont; do
+  kwriteconfig6 --file kdeglobals --group General --key "$key" "$SPEC"
+done
+dbus-send --session --type=signal /KGlobalSettings org.kde.KGlobalSettings.notifyChange int32:0 int32:0 2>/dev/null || true
+qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
+command -v plasmashell >/dev/null 2>&1 && dbus-send --session --dest=org.kde.plasmashell --type=method_call /PlasmaShell org.kde.PlasmaShell.refreshCurrentShell 2>/dev/null || true
+echo "Шрифт установлен: $FAM"

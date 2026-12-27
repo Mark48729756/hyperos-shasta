@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><meta name="color-scheme" content="light dark"><title>Начальная страница</title>
+<style>
+:root{--bg:#eef2f6;--fg:#1d1d1f}@media(prefers-color-scheme:dark){:root{--bg:#1c1c1e;--fg:#f2f2f5}}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font:16px -apple-system,Inter,system-ui,sans-serif;color:var(--fg);
+background:radial-gradient(1200px 700px at 20% 0%,#b8e6dc55,transparent),radial-gradient(1000px 700px at 90% 100%,#4a8fd455,transparent),var(--bg)}
+h1{font-weight:600;font-size:15px;opacity:.6;margin:0 0 18px;letter-spacing:.02em}
+.g{display:grid;grid-template-columns:repeat(4,96px);gap:26px}
+a{display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:inherit;font-size:12px}
+a i{width:84px;height:84px;border-radius:22px;display:grid;place-items:center;font:600 34px Inter,system-ui;font-style:normal;color:#fff;
+box-shadow:0 6px 18px #0002,inset 0 1px 0 #fff6;transition:transform .15s}a:hover i{transform:scale(1.06)}
+</style><h1>Избранное</h1><div class="g" id="g"></div>
+<script>
+const f=[["DuckDuckGo","https://duckduckgo.com","#de5833"],["Wikipedia","https://wikipedia.org","#636466"],["GitHub","https://github.com","#24292f"],["YouTube","https://youtube.com","#e5322d"]];
+document.getElementById("g").innerHTML=f.map(([t,u,c])=>`<a href="${u}"><i style="background:${c}">${t[0]}</i>${t}</a>`).join("");
+</script>

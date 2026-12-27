@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HyperOS 1.0 beta</title>
-<meta name="description" content="HyperOS is a free desktop system for your computer, built on Linux. Glass windows, a lock screen with depth and its own set of apps.">
-<meta name="theme-color" content="#ffffff">
+<meta name="description" content="HyperOS is a free desktop system for your computer, built on Linux. A glass Dock, a lock screen with depth and its own set of apps.">
+<meta name="theme-color" content="#f4f4f6">
 <meta property="og:title" content="HyperOS 1.0 beta">
 <meta property="og:description" content="A free desktop system built on Linux.">
-<meta property="og:image" content="https://mark48729756.github.io/hyperos-shasta/img/notes.webp">
-<link rel="icon" href="img/favicon.png">
+<meta property="og:image" content="https://mark48729756.github.io/hyperos-shasta/images/notes.webp">
+<link rel="icon" href="images/favicon.png">
 <link rel="preload" href="fonts/inter-600.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=3">
-<script type="module" src="i18n.js?v=3"></script>
+<link rel="stylesheet" href="style.css?v=5">
+<script type="module" src="i18n.js?v=5"></script>
+<script type="module" src="clock.js?v=5"></script>
 </head>
 <body>
 <header>
@@ -25,58 +26,112 @@
     <option value="kk">Қазақша</option>
   </select>
 </header>
+
 <main>
   <section class="hero">
-    <h1>HyperOS</h1>
-    <p class="lead" data-t="heroText">A free system for your computer. Beautiful, calm, and it speaks your language.</p>
-    <div class="actions">
-      <a class="button download"><span class="ready" data-t="download" hidden>Download</span><span class="soon" data-t="soon">Download opens soon</span></a>
-      <a class="more" href="#install" data-t="how">How to install</a>
+    <div class="scene">
+      <h1>HyperOS</h1>
+      <img class="front" src="images/ember-front.webp" width="2560" height="1440" alt="">
     </div>
-    <img data-shot="notes" src="img/notes.webp" width="1600" height="900" alt="HyperOS desktop with the Notes app open">
-  </section>
-
-  <section class="tile night">
-    <h2 data-t="lockTitle">A lock screen with depth</h2>
-    <p class="lead" data-t="lockText">The hills of the wallpaper overlap the clock. It works with your own pictures too.</p>
-    <img data-shot="lock" src="img/lock.webp" width="1600" height="900" alt="The lock screen" loading="lazy">
-  </section>
-
-  <section class="tile">
-    <h2 data-t="glassTitle">Glass windows</h2>
-    <p class="lead" data-t="glassText">The Dock, menus and windows bend and blur what is really behind them. Settings let you choose how clear the glass is.</p>
-    <img data-shot="terminal" src="img/terminal.webp" width="1600" height="900" alt="A glass terminal window over the wallpaper" loading="lazy">
-  </section>
-
-  <section class="tile white">
-    <h2 data-t="iconsTitle">Icons in your color</h2>
-    <p class="lead" data-t="iconsText">Keep the original colors, go dark, pick any shade or choose clear glass. All icons change at once.</p>
-    <div class="icons">
-      <img class="default" src="img/icons-default.webp" width="560" height="560" alt="" loading="lazy">
-      <img class="dark" src="img/icons-dark.webp" width="560" height="560" alt="" loading="lazy">
-      <img class="tinted" src="img/icons-tinted.webp" width="560" height="560" alt="" loading="lazy">
-      <img class="clear" src="img/icons-clear.webp" width="560" height="560" alt="" loading="lazy">
+    <div class="intro">
+      <p data-t="heroText">A free system for your computer. Beautiful, calm, and it speaks your language.</p>
+      <div class="actions">
+        <a class="button download"><span class="ready" data-t="download" hidden>Download</span><span class="soon" data-t="soon">Download opens soon</span></a>
+        <a class="button ghost" href="#install" data-t="how">How to install</a>
+      </div>
+      <small data-t="heroNote">1.0 beta · 5.2 GB · for 64-bit Intel and AMD</small>
     </div>
   </section>
 
-  <section class="tile night">
-    <h2 data-t="appsTitle">The apps are already here</h2>
-    <p class="lead" data-t="appsText">Files opens archives like folders. Notes saves plain text. HyperWord edits .docx. The Store has over two thousand more apps.</p>
-    <img data-shot="apps" src="img/apps.webp" width="1600" height="900" alt="All apps" loading="lazy">
-  </section>
+  <div class="grid">
+    <section class="card apps">
+      <div class="scatter" aria-hidden="true">
+        <img src="images/icons/files.webp" alt=""><img src="images/icons/photos.webp" alt=""><img src="images/icons/music.webp" alt=""><img src="images/icons/notes.webp" alt="">
+        <img src="images/icons/store.webp" alt=""><img src="images/icons/settings.webp" alt=""><img src="images/icons/video.webp" alt=""><img src="images/icons/word.webp" alt="">
+        <img src="images/icons/calculator.webp" alt=""><img src="images/icons/terminal.webp" alt=""><img src="images/icons/tasks.webp" alt=""><img src="images/icons/backup.webp" alt="">
+        <img src="images/icons/viewer.webp" alt=""><img src="images/icons/browser.webp" alt="">
+      </div>
+      <h2 data-t="appsTitle">The apps are already here</h2>
+      <p data-t="appsText">Photos, music, notes, documents. And a store with over two thousand more.</p>
+    </section>
 
-  <div class="pair">
-    <section class="tile">
+    <section class="card lock">
+      <div class="scene">
+        <time id="clock" data-face="helv">09:41</time>
+        <img class="front" src="images/ember-front.webp" width="2560" height="1440" alt="" loading="lazy">
+      </div>
+      <h2 data-t="lockTitle">The clock stands behind the hills</h2>
+      <div class="faces" id="faces" role="group" data-label="facesLabel" aria-label="Clock face">
+        <button data-face="helv" aria-pressed="true">12</button><button data-face="round">12</button><button data-face="space">12</button><button data-face="book">12</button><button data-face="neon">12</button><button data-face="two"><i>1</i><i>2</i></button>
+      </div>
+    </section>
+
+    <section class="card dock">
+      <h2 data-t="dockTitle">A Dock made of glass</h2>
+      <p data-t="dockText">It bends and blurs whatever is behind it.</p>
+      <div class="bar" aria-hidden="true">
+        <img src="images/icons/files.webp" alt=""><img src="images/icons/launchpad.webp" alt=""><img src="images/icons/photos.webp" alt=""><img src="images/icons/music.webp" alt=""><img src="images/icons/settings.webp" alt="">
+      </div>
+    </section>
+
+    <section class="card fan">
+      <h2 data-t="iconsTitle">Icons in your color</h2>
+      <p data-t="iconsText">Original, dark, any shade or clear glass.</p>
+      <div aria-hidden="true"><img src="images/icons/photos-clear.webp" alt="" loading="lazy"><img src="images/icons/photos.webp" alt="" loading="lazy"><img src="images/icons/photos-dark.webp" alt="" loading="lazy"><img src="images/icons/photos-tinted.webp" alt="" loading="lazy"></div>
+    </section>
+
+    <section class="card walls">
+      <div class="strips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <h2 data-t="wallsTitle">Five wallpapers</h2>
+      <p data-t="wallsText">Or any picture of your own.</p>
+    </section>
+
+    <section class="card notes">
+      <h2 data-t="notesTitle">Notes in plain text</h2>
+      <p data-t="notesText">They open anywhere, even without HyperOS.</p>
+      <div class="paper" aria-hidden="true">
+        <b data-t="noteHead">For the trip</b>
+        <span class="done" data-t="note1">Tickets</span><span class="done" data-t="note2">Charger</span><span data-t="note3">Download a film</span><span data-t="note4">Water the plants</span>
+      </div>
+    </section>
+
+    <section class="card archive">
+      <h2 data-t="filesTitle">Archives open like folders</h2>
+      <p data-t="filesText">Look inside without unpacking.</p>
+      <div class="folder" aria-hidden="true">
+        <svg viewBox="0 0 100 80"><defs><linearGradient id="fb" x2="0" y2="1"><stop stop-color="#3a9bf0"/><stop offset="1" stop-color="#1a68c9"/></linearGradient></defs><path d="M8 10Q8 4 14 4H38Q42 4 45 8L49 14H88Q94 14 94 20V68H8Z" fill="url(#fb)"/></svg>
+        <span>ZIP</span><span>7z</span><span>RAR</span>
+        <svg viewBox="0 0 100 80"><defs><linearGradient id="ff" x2="0" y2="1"><stop stop-color="#86d6ff"/><stop offset="1" stop-color="#2f9bf2"/></linearGradient></defs><path d="M8 32Q8 26 14 26H88Q94 26 94 32V68Q94 76 86 76H16Q8 76 8 68Z" fill="url(#ff)"/><path d="M14 26.6H88" stroke="#fff" stroke-opacity=".7" stroke-width=".8"/></svg>
+      </div>
+    </section>
+
+    <section class="card exe">
       <h2 data-t="windowsTitle">Windows programs</h2>
       <p data-t="windowsText">Many .exe files start through Proton right from the system. Games with strict anti-cheat usually don’t work.</p>
+      <div aria-hidden="true">.exe</div>
     </section>
-    <section class="tile">
-      <h2 data-t="privacyTitle">Your data stays with you</h2>
-      <p data-t="privacyText">HyperOS does not send your files, passwords or activity to the developer. HyperID recognizes your face on your own computer, without the internet.</p>
+
+    <section class="card face">
+      <div>
+        <h2>HyperID</h2>
+        <p data-t="faceText">Sign in with your face. It is recognized on your computer, without the internet.</p>
+      </div>
+      <svg viewBox="0 0 240 240" aria-hidden="true">
+        <defs><linearGradient id="ring" x2="1" y2="1"><stop stop-color="#ffb23e"/><stop offset=".5" stop-color="#ff5a5f"/><stop offset="1" stop-color="#8b3dff"/></linearGradient><clipPath id="round"><circle cx="120" cy="120" r="82"/></clipPath></defs>
+        <circle cx="120" cy="120" r="106" fill="none" stroke="#ffffff24" stroke-width="16" stroke-dasharray="3 6.25"/>
+        <circle cx="120" cy="120" r="106" fill="none" stroke="url(#ring)" stroke-width="16" stroke-dasharray="3 6.25" pathLength="666" mask="url(#part)"/>
+        <mask id="part"><circle cx="120" cy="120" r="106" fill="none" stroke="#fff" stroke-width="18" stroke-dasharray="490 176" transform="rotate(-90 120 120)"/></mask>
+        <g clip-path="url(#round)"><rect width="240" height="240" fill="#ffffff14"/><circle cx="120" cy="103" r="34" fill="#fff"/><ellipse cx="120" cy="198" rx="62" ry="50" fill="#fff"/></g>
+      </svg>
+    </section>
+
+    <section class="card speak">
+      <h2 data-t="speakTitle">It speaks your language</h2>
+      <div aria-hidden="true"><b lang="en">Hello</b><b lang="ru">Привет</b><b lang="uk">Вітаю</b><b lang="kk">Сәлем</b></div>
     </section>
   </div>
 
-  <section class="plain" id="install">
+  <section class="block" id="install">
     <h2 data-t="installTitle">Install in four steps</h2>
     <ol>
       <li><h3 data-t="step1">Download the image</h3><p data-t="step1Text">An ISO file, about 5.2 GB.</p></li>
@@ -92,28 +147,26 @@
     </dl>
   </section>
 
-  <section class="plain narrow" id="questions">
+  <section class="block" id="questions">
     <h2 data-t="navQuestions">Questions</h2>
     <div>
       <details><summary data-t="q1">How much does it cost?</summary><p data-t="a1">Nothing. You can use it at home, at school and at work.</p></details>
       <details><summary data-t="q3">Can I keep Windows?</summary><p data-t="a3">Yes, if you install HyperOS on a separate disk. You choose a system at startup, and the order can be changed in Settings.</p></details>
+      <details><summary data-t="q5">Does it send my data?</summary><p data-t="privacyText">HyperOS does not send your files, passwords or activity to the developer. HyperID recognizes your face on your own computer, without the internet.</p></details>
       <details><summary data-t="q4">What is HyperOS based on?</summary><p data-t="a4">Linux: Ubuntu 26.04 and KDE Plasma.</p></details>
+      <details><summary data-t="q6">Where is the source code?</summary><p><span data-t="sourceText">The window effects of HyperOS extend KWin and are published under the GNU GPL. The repository also lists every open source package in the image, with its exact version and where to get its source.</span> <a href="https://github.com/Mark48729756/hyperos-shasta" data-t="sourceLink">Repository on GitHub</a>, <a href="https://github.com/Mark48729756/hyperos-shasta/blob/main/THIRD_PARTY.md" data-t="licenseLink">Licenses</a></p></details>
     </div>
   </section>
 
-  <section class="plain narrow" id="source">
-    <h2 data-t="navSource">Source code</h2>
-    <p data-t="sourceText">The window effects of HyperOS extend KWin and are published under the GNU GPL. The repository also lists every open source package in the image, with its exact version and where to get its source.</p>
-    <p class="links"><a href="https://github.com/Mark48729756/hyperos-shasta" data-t="sourceLink">Repository on GitHub</a><a href="https://github.com/Mark48729756/hyperos-shasta/blob/main/THIRD_PARTY.md" data-t="licenseLink">Licenses</a></p>
-  </section>
-
-  <section class="tile end">
+  <section class="final">
+    <img src="images/logo.webp" width="558" height="558" alt="" loading="lazy">
     <h2>HyperOS 1.0 beta</h2>
     <p data-t="betaText">This is the first open beta. It is fit for everyday use, but expect bugs: do not put it on a computer that holds the only copy of important files.</p>
     <a class="button download"><span class="ready" data-t="download" hidden>Download</span><span class="soon" data-t="soon">Download opens soon</span></a>
     <p class="checksum"></p>
   </section>
 </main>
+
 <footer>
   <p>© 2026 Embededly Inc.</p>
   <p data-t="legal">HyperOS Shasta is an independent project. It is not affiliated with Xiaomi, Microsoft, Canonical or KDE; names belong to their owners.</p>

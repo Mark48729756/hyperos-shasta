@@ -4,7 +4,7 @@ A free desktop system for your computer, based on Ubuntu 26.04 and KDE Plasma 6.
 
 **[Website](https://mark48729756.github.io/hyperos-shasta/)** · [Download](https://drive.google.com/uc?export=download&id=1tKkwha1TL2-ln19L-9P_SO3z8x9GR6v6) · [Install](#install) · [Source code](#source-code) · [Report a problem](https://github.com/Mark48729756/hyperos-shasta/issues)
 
-![HyperOS desktop with the Notes app open](docs/img/notes.webp)
+![HyperOS desktop with the Notes app open](docs/images/notes.webp)
 
 HyperOS 1.0 “Shasta” is the first open beta.
 
@@ -19,7 +19,7 @@ HyperOS 1.0 “Shasta” is the first open beta.
 
 | | |
 | --- | --- |
-| ![Lock screen](docs/img/lock.webp) | ![All apps](docs/img/apps.webp) |
+| ![Lock screen](docs/images/lock.webp) | ![All apps](docs/images/apps.webp) |
 
 ## Install
 

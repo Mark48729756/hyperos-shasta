@@ -113,7 +113,7 @@ h1 { position: absolute; left: 0; right: 0; top: 5%; text-align: center; font-si
 .faces [data-face="two"] { align-content: center; font: 400 21px/0.95 "Clock Round"; }
 .faces i { font-style: normal; }
 
-.dock { grid-column: span 5; height: var(--row); background: #17175a url("images/dock.webp") 50% 100% / auto 100% no-repeat; color: #fff; }.dock p { color: #ffffffe0; }
+.dock { grid-column: span 5; height: var(--row); background: #17175a url("images/dock.webp?v=8") 50% 50% / auto 100% no-repeat; color: #fff; }.dock p { color: #ffffffe0; }
 
 .fan { grid-column: span 5; background: #101015; color: #fff; }
 .fan p { color: #a5a5ae; }

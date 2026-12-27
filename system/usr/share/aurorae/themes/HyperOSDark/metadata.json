@@ -1,0 +1,20 @@
+{
+  "KPackageStructure": "aurorae",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "HyperOS Dark"
+      }
+    ],
+    "Category": "Window Decorations",
+    "ServiceTypes": [
+      "aurorae"
+    ],
+    "EnabledByDefault": true,
+    "Name": "HyperOS Dark",
+    "Description": "HyperOS window decorations (round traffic-light buttons)",
+    "Id": "HyperOSDark",
+    "License": "GPL",
+    "Version": "1.0"
+  }
+}

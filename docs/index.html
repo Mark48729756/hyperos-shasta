@@ -11,9 +11,10 @@
 <meta property="og:image" content="https://mark48729756.github.io/hyperos-shasta/images/notes.webp">
 <link rel="icon" href="images/favicon.png">
 <link rel="preload" href="fonts/inter-600.woff" as="font" type="font/woff" crossorigin>
-<link rel="stylesheet" href="style.css?v=6">
-<script type="module" src="i18n.js?v=6"></script>
-<script type="module" src="clock.js?v=6"></script>
+<link rel="stylesheet" href="style.css?v=7">
+<script type="module" src="i18n.js?v=7"></script>
+<script type="module" src="clock.js?v=7"></script>
+<script type="module" src="walls.js?v=7"></script>
 </head>
 <body>
 <header>
@@ -69,9 +70,6 @@
     <section class="card dock">
       <h2 data-t="dockTitle">A Dock made of glass</h2>
       <p data-t="dockText">It bends and blurs whatever is behind it.</p>
-      <div class="bar" aria-hidden="true">
-        <img src="images/icons/files.webp" alt=""><img src="images/icons/launchpad.webp" alt=""><img src="images/icons/photos.webp" alt=""><img src="images/icons/music.webp" alt=""><img src="images/icons/settings.webp" alt="">
-      </div>
     </section>
 
     <section class="card fan">
@@ -81,9 +79,12 @@
     </section>
 
     <section class="card walls">
-      <div class="strips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <i data-wall="ember"></i><i data-wall="aurora"></i><i data-wall="meadow" class="on"></i><i data-wall="abyss"></i><i data-wall="glass"></i>
       <h2 data-t="wallsTitle">Five wallpapers</h2>
       <p data-t="wallsText">Or any picture of your own.</p>
+      <div role="group" aria-label="Wallpapers">
+        <button data-wall="ember" aria-label="Ember" aria-pressed="false"></button><button data-wall="aurora" aria-label="Aurora" aria-pressed="false"></button><button data-wall="meadow" aria-label="Meadow" aria-pressed="true"></button><button data-wall="abyss" aria-label="Abyss" aria-pressed="false"></button><button data-wall="glass" aria-label="Glass" aria-pressed="false"></button>
+      </div>
     </section>
 
     <section class="card notes">

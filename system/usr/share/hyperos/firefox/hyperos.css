@@ -1,0 +1,10 @@
+/* HyperOS: кнопки окна Firefox такими же кружками, как у остальных окон. Файл ставит /usr/local/bin/firefox; своё пишите в userChrome.css ниже строки @import. */
+.titlebar-buttonbox { --titlebar-button-size: 15px !important; --titlebar-button-spacing: 4.5px !important; --titlebar-button-end-spacing: 0px !important; margin-inline-start: 14px !important; }
+.titlebar-button > .toolbarbutton-icon { width: 15px !important; height: 15px !important; padding: 0 !important; margin: 0 !important; border-radius: 50% !important; outline: none !important; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.18) !important; background: var(--hy) center / 9px no-repeat !important; background-image: none !important; list-style-image: none !important; content: normal !important; filter: none !important; opacity: 1 !important; transition: background-color .15s, filter .1s !important; -moz-context-properties: none !important; }
+.titlebar-close { --hy: #ff5f57; --hyi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 2l6 6M8 2l-6 6' stroke='%23690a04' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.titlebar-min { --hy: #febc2e; --hyi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M1.4 5h7.2' stroke='%23714600' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.titlebar-max, .titlebar-restore { --hy: #28c840; --hyi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.4V8h4.6zM8 6.6V2H3.4z' fill='%23065d0c'/%3E%3C/svg%3E"); }
+.titlebar-buttonbox:hover > .titlebar-button > .toolbarbutton-icon { background-image: var(--hyi) !important; }
+.titlebar-button:hover, .titlebar-button:hover:active { background: none !important; }
+.titlebar-button:hover:active > .toolbarbutton-icon { filter: brightness(.78) !important; }
+:root:-moz-window-inactive .titlebar-buttonbox:not(:hover) > .titlebar-button > .toolbarbutton-icon { background-color: color-mix(in srgb, currentColor 22%, transparent) !important; }

@@ -53,19 +53,27 @@ This is a beta: do not install it on a computer that holds the only copy of impo
 
 ## Source code
 
-This repository is the home of HyperOS and holds its open source parts. It is not the full source of the system.
+HyperOS is free software. Read it, change it, build your own version and send improvements back.
 
 | Folder | Contents |
 | --- | --- |
-| [`effects`](effects) | The window effects: glass, genie and rounded corners |
+| [`system`](system) | Everything that is laid over the base system: apps, Dock, Control Center, Settings, lock and login screens, icons, wallpapers and settings |
+| [`effects`](effects) | The KWin parts written in C++: glass, genie, rounded corners and scrolling with the wheel held down |
+| [`installer`](installer) | The installer |
+| [`build`](build) | Scripts that build the ISO |
 | [`sources`](sources) | Every package in the image, with its version and where to get its source |
 | [`docs`](docs) | The website |
-| [`LICENSES`](LICENSES) | License texts |
 
-[THIRD_PARTY.md](THIRD_PARTY.md) lists the open source software HyperOS is built from.
+The apps are written in Python and QML. You will find them in [`system/usr/share/hyperos`](system/usr/share/hyperos), and most of them start straight from that folder.
+
+Not in the repository yet: HyperID, the app lock and the hardening settings. Ready-made models that belong to other projects are linked in [THIRD_PARTY.md](THIRD_PARTY.md).
+
+## Contributing
+
+Found a bug or have an idea? [Open an issue](https://github.com/Mark48729756/hyperos-shasta/issues). Code changes are welcome as pull requests: keep one change per request and say how you checked it.
 
 ## License
 
-`effects/glass` and `effects/genie` are licensed under GPL-2.0-or-later, `effects/rounded-corners` under GPL-3.0. Other components keep their own licenses, see [THIRD_PARTY.md](THIRD_PARTY.md).
+HyperOS is licensed under the [GNU GPL, version 3](LICENSE) or later. `effects/glass` and `effects/genie` are GPL-2.0-or-later, fonts are under the OFL. Other components keep their own licenses, see [THIRD_PARTY.md](THIRD_PARTY.md).
 
 HyperOS Shasta is an independent project by Embededly Inc. It is not affiliated with Xiaomi, Microsoft, Canonical or KDE; names belong to their owners.

@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=HyperOS Installer
+Exec=/usr/local/bin/hyper-installer-session
+DesktopNames=KDE
+Type=Application

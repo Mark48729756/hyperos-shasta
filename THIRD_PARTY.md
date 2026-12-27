@@ -18,7 +18,7 @@ or open `https://launchpad.net/ubuntu/+source/<source>/<source_version>`, where 
 
 HyperOS uses Qt 6.10 under the GNU LGPL, version 3. Some modules, among them Qt Shader Tools and Qt Virtual Keyboard, are available under the GNU GPL only. The libraries come from Ubuntu, are linked dynamically and can be replaced. Qt itself is not modified; its source packages are listed under `qt6-*` in the package list.
 
-PyQt6 by Riverbank Computing is used under the GNU GPL, version 3. The HyperOS programs written with it are installed as source in `/usr/share/hyperos`.
+PyQt6 by Riverbank Computing is used under the GNU GPL, version 3. The HyperOS programs written with it are published in [system/usr/share/hyperos](system/usr/share/hyperos) under the same license.
 
 ## Other components
 
@@ -31,6 +31,8 @@ PyQt6 by Riverbank Computing is used under the GNU GPL, version 3. The HyperOS p
 | MediaPipe and its models | Apache-2.0 | https://github.com/google-ai-edge/mediapipe |
 | OpenCV | Apache-2.0 | https://github.com/opencv/opencv |
 | SFace model | Apache-2.0 | https://github.com/opencv/opencv_zoo |
+| People segmentation model (`lockscreen/models/people.tflite`) | Apache-2.0 | https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter |
+| Framework7 Icons | MIT | https://github.com/framework7io/framework7-icons |
 | Inter | OFL-1.1 | https://github.com/rsms/inter |
 | Clock digits, cut from Nunito, Orbitron, Monoton and Fraunces | OFL-1.1 | https://github.com/google/fonts |
 

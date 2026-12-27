@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HyperOS 1.0 beta</title>
+<meta name="description" content="HyperOS is a free desktop system for your computer, built on Linux. Glass windows, a lock screen with depth and its own set of apps.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="HyperOS 1.0 beta">
+<meta property="og:description" content="A free desktop system built on Linux.">
+<meta property="og:image" content="https://mark48729756.github.io/hyperos-shasta/img/notes.webp">
+<link rel="icon" href="img/favicon.png">
+<link rel="preload" href="fonts/inter-600.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="i18n.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="./">HyperOS</a>
+  <nav><a href="#install" data-t="navInstall">Install</a><a href="#questions" data-t="navQuestions">Questions</a><a href="https://github.com/Mark48729756/hyperos-shasta">GitHub</a></nav>
+  <select id="language" aria-label="Language">
+    <option value="en">English</option>
+    <option value="ru">Русский</option>
+    <option value="uk">Українська</option>
+    <option value="kk">Қазақша</option>
+  </select>
+</header>
+<main>
+  <section class="hero">
+    <h1>HyperOS</h1>
+    <p class="lead" data-t="heroText">A free system for your computer. Beautiful, calm, and it speaks your language.</p>
+    <div class="actions">
+      <a class="button download"><span class="ready" data-t="download" hidden>Download</span><span class="soon" data-t="soon">Download opens soon</span></a>
+      <a class="more" href="#install" data-t="how">How to install</a>
+    </div>
+    <img data-shot="notes" src="img/notes.webp" width="1600" height="900" alt="HyperOS desktop with the Notes app open">
+  </section>
+
+  <section class="tile night">
+    <h2 data-t="lockTitle">A lock screen with depth</h2>
+    <p class="lead" data-t="lockText">The hills of the wallpaper overlap the clock. It works with your own pictures too.</p>
+    <img data-shot="lock" src="img/lock.webp" width="1600" height="900" alt="The lock screen" loading="lazy">
+  </section>
+
+  <section class="tile">
+    <h2 data-t="glassTitle">Glass windows</h2>
+    <p class="lead" data-t="glassText">The Dock, menus and windows bend and blur what is really behind them. Settings let you choose how clear the glass is.</p>
+    <img data-shot="terminal" src="img/terminal.webp" width="1600" height="900" alt="A glass terminal window over the wallpaper" loading="lazy">
+  </section>
+
+  <section class="tile white">
+    <h2 data-t="iconsTitle">Icons in your color</h2>
+    <p class="lead" data-t="iconsText">Keep the original colors, go dark, pick any shade or choose clear glass. All icons change at once.</p>
+    <div class="icons">
+      <img class="default" src="img/icons-default.webp" width="560" height="560" alt="" loading="lazy">
+      <img class="dark" src="img/icons-dark.webp" width="560" height="560" alt="" loading="lazy">
+      <img class="tinted" src="img/icons-tinted.webp" width="560" height="560" alt="" loading="lazy">
+      <img class="clear" src="img/icons-clear.webp" width="560" height="560" alt="" loading="lazy">
+    </div>
+  </section>
+
+  <section class="tile night">
+    <h2 data-t="appsTitle">The apps are already here</h2>
+    <p class="lead" data-t="appsText">Files opens archives like folders. Notes saves plain text. HyperWord edits .docx. The Store has over two thousand more apps.</p>
+    <img data-shot="apps" src="img/apps.webp" width="1600" height="900" alt="All apps" loading="lazy">
+  </section>
+
+  <div class="pair">
+    <section class="tile">
+      <h2 data-t="windowsTitle">Windows programs</h2>
+      <p data-t="windowsText">Many .exe files start through Proton right from the system. Games with strict anti-cheat usually don’t work.</p>
+    </section>
+    <section class="tile">
+      <h2 data-t="privacyTitle">Your data stays with you</h2>
+      <p data-t="privacyText">HyperOS does not send your files, passwords or activity to the developer. HyperID recognizes your face on your own computer, without the internet.</p>
+    </section>
+  </div>
+
+  <section class="plain" id="install">
+    <h2 data-t="installTitle">Install in four steps</h2>
+    <ol>
+      <li><h3 data-t="step1">Download the image</h3><p data-t="step1Text">An ISO file, about 5.2 GB.</p></li>
+      <li><h3 data-t="step2">Write it to a USB stick</h3><p data-t="step2Text">8 GB or larger, with Rufus or balenaEtcher. Everything on the stick is erased.</p></li>
+      <li><h3 data-t="step3">Start the computer from it</h3><p data-t="step3Text">You can try the system first without installing anything.</p></li>
+      <li><h3 data-t="step4">Press Install</h3><p data-t="step4Text">Choose a name and a disk. The chosen disk is erased completely, so back up first.</p></li>
+    </ol>
+    <dl>
+      <div><dt data-t="cpu">Processor</dt><dd data-t="cpuText">64-bit Intel or AMD</dd></div>
+      <div><dt data-t="memory">Memory</dt><dd data-t="memoryText">4 GB or more, 8 GB is better</dd></div>
+      <div><dt data-t="disk">Disk</dt><dd data-t="diskText">25 GB or more</dd></div>
+      <div><dt>HyperID</dt><dd data-t="cameraText">a webcam</dd></div>
+    </dl>
+  </section>
+
+  <section class="plain narrow" id="questions">
+    <h2 data-t="navQuestions">Questions</h2>
+    <div>
+      <details><summary data-t="q1">How much does it cost?</summary><p data-t="a1">Nothing. You can use it at home, at school and at work.</p></details>
+      <details><summary data-t="q3">Can I keep Windows?</summary><p data-t="a3">Yes, if you install HyperOS on a separate disk. You choose a system at startup, and the order can be changed in Settings.</p></details>
+      <details><summary data-t="q4">What is HyperOS based on?</summary><p data-t="a4">Linux: Ubuntu 26.04 and KDE Plasma.</p></details>
+    </div>
+  </section>
+
+  <section class="plain narrow" id="source">
+    <h2 data-t="navSource">Source code</h2>
+    <p data-t="sourceText">The window effects of HyperOS extend KWin and are published under the GNU GPL. The repository also lists every open source package in the image, with its exact version and where to get its source.</p>
+    <p class="links"><a href="https://github.com/Mark48729756/hyperos-shasta" data-t="sourceLink">Repository on GitHub</a><a href="https://github.com/Mark48729756/hyperos-shasta/blob/main/THIRD_PARTY.md" data-t="licenseLink">Licenses</a></p>
+  </section>
+
+  <section class="tile end">
+    <h2>HyperOS 1.0 beta</h2>
+    <p data-t="betaText">This is the first open beta. It is fit for everyday use, but expect bugs: do not put it on a computer that holds the only copy of important files.</p>
+    <a class="button download"><span class="ready" data-t="download" hidden>Download</span><span class="soon" data-t="soon">Download opens soon</span></a>
+    <p class="checksum"></p>
+  </section>
+</main>
+<footer>
+  <p>© 2026 Embededly Inc.</p>
+  <p data-t="legal">HyperOS Shasta is an independent project. It is not affiliated with Xiaomi, Microsoft, Canonical or KDE; names belong to their owners.</p>
+</footer>
+</body>
+</html>

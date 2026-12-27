@@ -2,7 +2,7 @@
 
 A free desktop system for your computer, based on Ubuntu 26.04 and KDE Plasma 6.6.
 
-**[Website](https://mark48729756.github.io/hyperos-shasta/)** · [Install](#install) · [Source code](#source-code) · [Report a problem](https://github.com/Mark48729756/hyperos-shasta/issues)
+**[Website](https://mark48729756.github.io/hyperos-shasta/)** · [Download](https://drive.google.com/uc?export=download&id=1tKkwha1TL2-ln19L-9P_SO3z8x9GR6v6) · [Install](#install) · [Source code](#source-code) · [Report a problem](https://github.com/Mark48729756/hyperos-shasta/issues)
 
 ![HyperOS desktop with the Notes app open](docs/img/notes.webp)
 
@@ -23,9 +23,13 @@ HyperOS 1.0 “Shasta” is the first open beta.
 
 ## Install
 
-The download is not open yet. The link and the SHA-256 checksum will appear on the [website](https://mark48729756.github.io/hyperos-shasta/).
+**[Download HyperOS-1.0-beta.iso](https://drive.google.com/uc?export=download&id=1tKkwha1TL2-ln19L-9P_SO3z8x9GR6v6)** (5.2 GB, Google Drive)
 
-1. Download the ISO, about 5.2 GB.
+```text
+SHA-256  c0c3896b1475f798ccaddd77ec19a03bbbaed1d086f083f2101aca1d94d410f5
+```
+
+1. Download the ISO. Google Drive warns that it cannot scan a file this large; choose **Download anyway**.
 2. Write it to a USB stick of 8 GB or more with Rufus or balenaEtcher. Everything on the stick is erased.
 3. Start the computer from the stick. You can try the system without installing it.
 4. Press **Install** and choose a disk. The chosen disk is erased completely, so back up first.

@@ -153,8 +153,11 @@ const dictionaries = { en, ru, uk, kk };
 
 const languages = Object.keys(dictionaries);
 
-// Set these when the image is uploaded; the download buttons pick them up.
-const DOWNLOAD = { url: "", sha256: "" };
+// The current image. Leave the url empty to close the download.
+const DOWNLOAD = {
+  url: "https://drive.google.com/uc?export=download&id=1tKkwha1TL2-ln19L-9P_SO3z8x9GR6v6",
+  sha256: "c0c3896b1475f798ccaddd77ec19a03bbbaed1d086f083f2101aca1d94d410f5",
+};
 
 function preferred() {
   try {

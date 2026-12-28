@@ -19,6 +19,7 @@ squashEnabled=false
 hyperlampEnabled=true
 hyperdockglassEnabled=true
 hyperunlockEnabled=true
+loginEnabled=false
 hypergenieEnabled=false
 kwin4_effect_shapecornersEnabled=true
 blurEnabled=true

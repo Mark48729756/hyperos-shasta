@@ -57,6 +57,6 @@ if __name__ == "__main__":
         if not DONE.exists(): return
         st["ready"] = st["ready"] or now; since = now - max(st["ready"], st["open"]); v, stuck = shell_work()
         st["quiet"] = 0 if stuck or v - st["last"] > 4 else st["quiet"] + 1; st["last"] = v
-        if since > 1.0 and st["quiet"] >= 7 or since > 15: t.stop(); app.quit()
+        if since > 1.0 and st["quiet"] >= 7 or since > 15: t.stop(); [w.setProperty("closing", True) for w in W]; QTimer.singleShot(380, app.quit)
     t.timeout.connect(look); t.start(); app.exec()
     while not DONE.exists(): time.sleep(.2)

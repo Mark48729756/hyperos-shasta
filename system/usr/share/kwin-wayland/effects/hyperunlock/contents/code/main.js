@@ -21,4 +21,13 @@ function play() {
         animate({ window: w, duration: D, delay: delay, curve: curve, animations: a });
     }
 }
+var last = 0;
+effects.windowClosed.connect(function (c) {
+    if (!has(c, "ksplashqml") || c.desktopWindow) return;
+    var T = animationTime(900), l = effects.stackingOrder, t = Date.now();
+    animate({ window: c, duration: T, curve: QEasingCurve.InOutCubic, animations: [{ type: Effect.Opacity, from: 1.0, to: 0.0 }] });
+    if (t - last < 1500) return;
+    last = t;
+    for (var i = 0; i < l.length; i++) if (l[i].desktopWindow && !l[i].deleted) animate({ window: l[i], duration: T, curve: QEasingCurve.OutCubic, animations: [{ type: Effect.Scale, from: 1.06, to: 1.0 }] });
+});
 effects.screenLockingChanged.connect(function (locked) { if (!locked) play(); });

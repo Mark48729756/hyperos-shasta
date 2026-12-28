@@ -29,7 +29,7 @@ Rectangle {
     onWallReadyChanged: if (wallReady) introAnim.start()
     Timer { interval: 1500; running: true; onTriggered: if (root.intro === 0 && !introAnim.running) introAnim.start() }
     NumberAnimation { id: introAnim; target: root; property: "intro"; from: 0; to: 1; duration: 620; easing.type: Easing.OutCubic }
-    NumberAnimation { id: leaveAnim; target: root; property: "leave"; to: 1; duration: 340; easing.type: Easing.InCubic }
+    NumberAnimation { id: leaveAnim; target: root; property: "leave"; to: 1; duration: 800; easing.type: Easing.InOutCubic }
     Image { id: bgImg; anchors.fill: parent; visible: face.status === Loader.Error; source: visible ? "background.jpg" : ""; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(root.width, 0) }
     Loader { id: look; source: "file:///var/lib/hyperos/login/look.qml" }
     Loader { id: face; anchors.fill: parent; source: look.status === Loader.Ready || look.status === Loader.Error ? "file:///usr/share/hyperos/lockscreen/LockFace.qml" : ""
@@ -105,11 +105,10 @@ Rectangle {
         NumberAnimation { target: shakeT; property: "x"; to: -8; duration: 70 }
         NumberAnimation { target: shakeT; property: "x"; to: 0; duration: 50 } }
     Connections { target: sddm
-        function onLoginSucceeded() { leaveAnim.start(); hello.opacity = 1; if (hello.item) hello.item.on = true }
+        function onLoginSucceeded() { leaveAnim.start(); if (hello.item) { hello.item.on = true; hello.item.open = true } }
         function onLoginFailed() { root.wrong = true; pw.text = ""; root.showPw = false; shake.start() } }
 
-    Loader { id: hello; z: 100; anchors.fill: parent; opacity: 0; visible: opacity > 0; source: root.intro === 1 ? "file:///usr/share/hyperos/lockscreen/Welcome.qml" : ""
-        Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+    Loader { id: hello; z: 100; anchors.fill: parent; source: root.intro === 1 ? "file:///usr/share/hyperos/lockscreen/Welcome.qml" : ""
         onLoaded: { item.on = false; item.lang = root.lang; item.wall = look.item && look.item.wall ? look.item.wall : "" } }
 
     Rectangle { id: kb

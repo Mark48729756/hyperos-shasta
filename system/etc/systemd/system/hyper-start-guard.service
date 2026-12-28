@@ -1,0 +1,11 @@
+[Unit]
+Description=HyperOS: проверка, что сеанс после включения закрыт
+After=hyper-start.service display-manager.service
+Requires=hyper-start.service
+ConditionPathExists=/run/hyperos/start-locked
+
+[Service]
+ExecStart=/usr/local/sbin/hyper-start guard
+
+[Install]
+WantedBy=graphical.target

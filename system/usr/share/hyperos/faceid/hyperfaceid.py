@@ -213,7 +213,8 @@ def _step(S):
         else: put("off")
     if not on: time.sleep(0.4); return
     cfg = fc.load_cfg()
-    for ok, why in ((cfg["enabled"], "выключен в настройках"), (fc.enrolled(), "лицо не записано"), (has_password(), "у аккаунта нет пароля")):
+    for ok, why in ((cfg["enabled"], "выключен в настройках"), (fc.enrolled(), "лицо не записано"), (has_password(), "у аккаунта нет пароля"),
+                    (not Path("/run/hyperos/start-locked").exists(), "первый вход после включения только по паролю")):
         if not ok: log("FaceID не запускается:", why); put("off"); S["done"] = True; return
     if not fc.has_camera(): return _no_camera(S, "нет камеры /dev/video*")
     first = S["empty"] == 0

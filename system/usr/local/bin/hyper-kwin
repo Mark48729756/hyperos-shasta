@@ -1,0 +1,3 @@
+#!/bin/sh
+[ "$(cat /run/hyperos/start-locked 2>/dev/null)" = "$(id -u)" ] && set -- --lockscreen
+exec /usr/bin/kwin_wayland_wrapper --xwayland "$@"

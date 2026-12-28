@@ -1,0 +1,15 @@
+[Unit]
+Description=HyperOS: запомнить, что читалось при включении
+DefaultDependencies=no
+ConditionKernelCommandLine=!boot=casper
+ConditionPathExists=!/etc/sddm.conf.d/20-hyperos-oobe.conf
+RequiresMountsFor=/var /home
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=exec
+ExecStart=/usr/local/sbin/hyper-readahead record
+
+[Install]
+WantedBy=sysinit.target

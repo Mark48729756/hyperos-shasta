@@ -1,0 +1,12 @@
+[Unit]
+Description=HyperOS: включение сразу на экран блокировки
+After=hyperos-oobe-cleanup.service local-fs.target
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/hyper-start prepare
+
+[Install]
+WantedBy=graphical.target

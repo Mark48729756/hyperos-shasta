@@ -286,6 +286,12 @@ Item {
         MouseArea { id: swMa; anchors.fill: parent; onClicked: root.switchUser() }
     }
 
+    property bool boot: false
+    Loader { source: "file:///run/hyperos/start.qml"; onLoaded: root.boot = true }
+    Loader { active: root.boot && !root.canSwitch; source: "file:///usr/share/hyperos/lockscreen/BootPower.qml"; opacity: root.vis
+        anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 40 * root.k; scale: root.k; transformOrigin: Item.Bottom
+        onLoaded: { item.lang = root.lang; item.sm = Qt.binding(function() { return root.sm }) } }
+
     Rectangle {
         visible: lay.text !== ""; opacity: root.vis
         anchors.right: parent.right; anchors.rightMargin: 22 * root.k; y: 14 * root.k; scale: root.k; transformOrigin: Item.TopRight

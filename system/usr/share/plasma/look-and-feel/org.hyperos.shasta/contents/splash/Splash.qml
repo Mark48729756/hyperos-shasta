@@ -1,19 +1,12 @@
 import QtQuick
 
-Rectangle {
+Item {
     id: root
-    color: "#000000"
     property int stage: 0
-    onStageChanged: fill.target = stage / 6
-
-    Image { id: logo; source: "images/logo.png"; smooth: true
-            height: root.height * 0.2; width: height; fillMode: Image.PreserveAspectFit
-            anchors.horizontalCenter: parent.horizontalCenter; y: root.height * 0.42 - height / 2
-            opacity: 0; NumberAnimation on opacity { to: 1; duration: 600; running: true } }
-    Rectangle { id: track; width: Math.max(root.width * 0.10, 160); height: 5; radius: 2.5; color: "#33ffffff"
-                anchors.horizontalCenter: parent.horizontalCenter; y: logo.y + logo.height + root.height * 0.07
-        Rectangle { id: fill; property real target: 0; height: parent.height; radius: 2.5; color: "#ffffff"
-                    width: parent.width * cur; property real cur: 0
-                    Behavior on cur { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
-                    onTargetChanged: cur = target } }
+    onStageChanged: if (stage >= 5) away.start()
+    NumberAnimation { id: away; target: root; property: "opacity"; to: 0; duration: 380; easing.type: Easing.InOutCubic }
+    Rectangle { anchors.fill: parent; color: "#1a0a2e" }
+    Loader { id: look; source: "file:///var/lib/hyperos/login/look.qml" }
+    Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: false; sourceSize: Qt.size(root.width, 0)
+        source: look.status === Loader.Loading ? "" : "file://" + (look.item && look.item.wall ? look.item.wall : "/usr/share/wallpapers/HyperWave-Ember/contents/images/3840x2160.jpg") }
 }

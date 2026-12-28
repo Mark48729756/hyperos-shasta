@@ -9,7 +9,7 @@ free() { awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo; }
 warm() { find "$@" -type f -size -90M -print0 2>/dev/null | nice -n 19 ionice -c3 xargs -0 -r -n 200 cat >/dev/null 2>&1; }
 Q=/usr/lib/x86_64-linux-gnu
 G=$Q/libexec/kscreenlocker_greet
-[ -x "$G" ] && [ "$(free)" -gt 600 ] && QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software nice -n 15 timeout 6 "$G" --testing >/dev/null 2>&1
+[ -x "$G" ] && [ ! -e /run/hyperos/start-was-locked ] && [ "$(free)" -gt 600 ] && QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software nice -n 15 timeout 6 "$G" --testing >/dev/null 2>&1
 sleep 3
 [ "$(free)" -gt 900 ] || exit 0
 QT_QPA_PLATFORM=xcb python3 /usr/share/hyperos/control/hypercontrol.py --hidden >>"$L/control.log" 2>&1 &

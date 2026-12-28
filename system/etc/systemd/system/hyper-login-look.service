@@ -1,7 +1,6 @@
 [Unit]
 Description=HyperOS: вид экрана входа как у экрана блокировки
 After=local-fs.target
-Before=display-manager.service
 ConditionKernelCommandLine=!boot=casper
 
 [Service]

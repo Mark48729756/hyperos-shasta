@@ -68,7 +68,7 @@ run() {
 export DEBIAN_FRONTEND=noninteractive PATH=/usr/sbin:/usr/bin:/sbin:/bin
 groupadd -f gamemode; getent passwd | awk -F: '$3>=1000 && $3<60000{print $1}' | while read -r u; do usermod -aG gamemode "$u"; done
 ldconfig; glib-compile-schemas /usr/share/glib-2.0/schemas; gtk-update-icon-cache -qf /usr/share/icons/HyperOS; update-desktop-database -q /usr/share/applications; fc-cache -s
-rm -rf /var/cache/apparmor/*; rm -f /var/lib/hyperos/oobe-login-used
+rm -rf /var/cache/apparmor/*; rm -f /var/lib/hyperos/oobe-login-used /var/lib/hyperos/start-failed
 [ -x /usr/local/bin/hyper-lockscreen-sync ] && /usr/local/bin/hyper-lockscreen-sync
 exit 0
 IN

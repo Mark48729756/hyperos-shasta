@@ -1,0 +1,36 @@
+#!/bin/bash
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C.UTF-8
+D=/run/hyperos; C=/etc/sddm.conf.d/25-hyperos-start.conf; L=$D/start-locked; F=/var/lib/hyperos/start-failed
+say() { logger -t hyper-start -- "$1"; }
+people() { getent passwd | awk -F: '$3>=1000 && $3<60000 && $7 !~ /(nologin|false)$/ {print $1":"$3}'; }
+case "${1:-}" in
+  prepare)
+    mkdir -p $D /var/lib/hyperos; chown root:root $D; chmod 755 $D; rm -f "$C"
+    grep -q boot=casper /proc/cmdline && exit 0
+    [ -e $D/start-done ] && exit 0; touch $D/start-done
+    [ -e /etc/sddm.conf.d/20-hyperos-oobe.conf ] && exit 0
+    grep -qsE '^User=.+' /etc/sddm.conf /etc/sddm.conf.d/*.conf && exit 0
+    n=$(cat "$F" 2>/dev/null); [ "${n:-0}" -ge 2 ] 2>/dev/null && { say "дважды не вышло, показываю экран входа"; exit 0; }
+    mapfile -t P < <(people); [ ${#P[@]} = 1 ] || exit 0
+    u=${P[0]%%:*}; id=${P[0]##*:}
+    case "$(passwd -S "$u" 2>/dev/null | awk '{print $2}')" in P|NP) ;; *) exit 0;; esac
+    echo $(( ${n:-0} + 1 )) > "$F"; echo "$id" > $L; touch $D/start-was-locked; chmod 644 $L
+    printf 'import QtQuick\nItem { }\n' > $D/start.qml; chmod 644 $D/start.qml
+    mkdir -p "${C%/*}"; printf '[Autologin]\nUser=%s\nSession=plasma\nRelogin=false\n' "$u" > "$C" ;;
+  guard)
+    id=$(cat $L 2>/dev/null); [[ $id =~ ^[0-9]+$ ]] || exit 0; g=$(getent passwd "$id" | cut -d: -f4)
+    as() { setpriv --reuid="$id" --regid="$g" --clear-groups env -i PATH=$PATH XDG_RUNTIME_DIR=/run/user/$id DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$id/bus "$@" 2>/dev/null; }
+    ask() { as busctl --user --auto-start=no call org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver GetActive; }
+    ok=; open=0; for _ in $(seq 900); do
+      p=$(pgrep -o -u "$id" -x kwin_wayland) && ! tr '\0' ' ' < /proc/$p/cmdline | grep -- ' --lockscreen' >/dev/null && [ -d /proc/$p ] && break
+      case "$(ask)" in *true) ok=1; break;; *false) open=$((open+1)); [ $open -ge 150 ] && break;; esac; sleep .2; done
+    rm -f "$C"
+    if [ -z "$ok" ]; then say "сеанс не закрылся, завершаю его"; rm -f $L $D/start.qml; loginctl terminate-user "$id"; sleep 1; systemctl restart --no-block sddm.service; exit 0; fi
+    rm -f "$F"
+    while read -r l; do case "$l" in *ActiveChanged*false*) break;; esac; done < <(as stdbuf -oL gdbus monitor --session --dest org.freedesktop.ScreenSaver --object-path /ScreenSaver & sleep 1.5; ask | grep -q false && echo "ActiveChanged false"; wait)
+    rm -f $L $D/start.qml; pkill -u "$id" -f 'gdbus monitor --session --dest org.freedesktop.ScreenSaver --object-path /ScreenSaver$' ;;
+  quit)
+    if [ -e $L ]; then plymouth quit --retain-splash; else plymouth quit; fi ;;
+  *) echo "использование: hyper-start prepare|guard|quit" >&2; exit 2 ;;
+esac
+exit 0

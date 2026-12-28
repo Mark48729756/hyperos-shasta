@@ -1,0 +1,14 @@
+[Unit]
+Description=HyperOS: прочитать заранее всё, что нужно при включении
+DefaultDependencies=no
+ConditionKernelCommandLine=!boot=casper
+ConditionPathExists=/var/lib/hyperos/readahead.list
+After=systemd-remount-fs.service
+Conflicts=shutdown.target
+
+[Service]
+Type=exec
+ExecStart=/usr/local/sbin/hyper-readahead replay
+
+[Install]
+WantedBy=sysinit.target

@@ -2,6 +2,6 @@
 Type=Application
 Name=HyperFaceID
 Comment=Разблокировка по лицу (HyperID)
-Exec=/usr/local/bin/hyper-faceid-run
+Exec=/usr/local/bin/hyper-later /usr/local/bin/hyper-faceid-run
 X-KDE-autostart-after=panel
 NoDisplay=true

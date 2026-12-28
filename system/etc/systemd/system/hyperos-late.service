@@ -1,7 +1,7 @@
 [Unit]
-Description=HyperOS: второстепенные службы ждут экрана входа
+Description=HyperOS: второстепенные службы ждут рабочего стола
 After=display-manager.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/bin/sleep 30
+ExecStart=/usr/local/sbin/hyper-late

@@ -1,11 +1,14 @@
 [Unit]
-Description=HyperOS: обои под экраном блокировки при включении
-ConditionPathExists=/run/hyperos/start-locked
+Description=HyperOS: приветствие и подложка, пока грузится рабочий стол
+ConditionKernelCommandLine=!boot=casper
+ConditionPathExists=%h/.config/.hyperos-oobe
 PartOf=graphical-session.target
-After=plasma-kwin_wayland.service plasma-plasmashell.service
+After=plasma-kwin_wayland.service
 
 [Service]
+ExecStartPre=-/usr/bin/rm -f %t/hyperos-ready
 ExecStart=/usr/bin/python3 /usr/share/hyperos/lockscreen/curtain.py
+ExecStopPost=-/usr/bin/touch %t/hyperos-ready
 
 [Install]
 WantedBy=plasma-core.target

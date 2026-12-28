@@ -2,5 +2,5 @@
 Type=Application
 Name=HyperDim
 Comment=Программное затемнение экрана для ползунка яркости
-Exec=env QT_QPA_PLATFORM=xcb python3 /usr/share/hyperos/dim/hyperdim.py
+Exec=/usr/local/bin/hyper-later env QT_QPA_PLATFORM=xcb python3 /usr/share/hyperos/dim/hyperdim.py
 X-KDE-autostart-after=panel

@@ -2,10 +2,11 @@ import QtQuick
 import QtQuick.Window
 
 Window { id: w
-    flags: Qt.FramelessWindowHint | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus; color: "#1a0a2e"; visible: false; title: "ksplashqml"
+    property bool spin: true
+    flags: Qt.FramelessWindowHint | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus | Qt.BypassWindowManagerHint; color: "#1a0a2e"; visible: false; title: "ksplashqml"
+    property bool full: false
     Loader { id: look; source: "file:///var/lib/hyperos/login/look.qml" }
-    Item { id: pic; anchors.fill: parent
-        Rectangle { anchors.fill: parent; color: "#1a0a2e" }
-        Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(w.width, 0)
-            source: "file://" + (look.item && look.item.wall ? look.item.wall : "/usr/share/wallpapers/HyperWave-Ember/contents/images/3840x2160.jpg") } }
+    Loader { id: hi; anchors.fill: parent; active: look.status !== Loader.Loading
+        Component.onCompleted: setSource("file:///usr/share/hyperos/lockscreen/Welcome.qml", { whole: true, on: w.spin, wall: look.item && look.item.wall ? look.item.wall : "" })
+        onLoaded: { item.on = Qt.binding(function() { return w.spin }); w.full = true } }
 }

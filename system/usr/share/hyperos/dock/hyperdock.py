@@ -25,7 +25,7 @@ DIRS = [Path.home() / ".local/share/applications", Path("/usr/share/applications
         Path("/var/lib/flatpak/exports/share/applications"), Path.home() / ".local/share/flatpak/exports/share/applications"]
 KW = "org.kde.KWin"
 WIN_SCRIPT = "/usr/share/kwin/scripts/hyperwindows/contents/code/main.js"
-SKIP_CLASSES = ("hyperdim", "hypergate", "hyperdock", "hypermenu", "hypercontrol", "hyperpower", "hyperspotlight", "hypershot", "hyperabout", "hyperquicklook", "hyperfaceid", "plasmashell", "org.kde.plasmashell", "krunner",
+SKIP_CLASSES = ("ksplashqml", "hyperdim", "hypergate", "hyperdock", "hypermenu", "hypercontrol", "hyperpower", "hyperspotlight", "hypershot", "hyperabout", "hyperquicklook", "hyperfaceid", "plasmashell", "org.kde.plasmashell", "krunner",
                 "kwin", "ksmserver", "org.kde.polkit", "polkit", "xwaylandvideobridge")
 LOG = Path.home() / ".cache/hyperdock.log"
 
@@ -543,5 +543,6 @@ if __name__ == "__main__":
     if not eng.rootObjects(): sys.exit(1)
     win = eng.rootObjects()[0]; be.win = win
     set_x11_cardinals(int(win.winId()), "_NET_WM_WINDOW_TYPE", ["_NET_WM_WINDOW_TYPE_DOCK"])
+    QTimer.singleShot(350, lambda: Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "hyperdock.ready").touch())
     if os.environ.get("WAYLAND_DISPLAY"): QTimer.singleShot(600, lambda: setattr(be, "helper", start_reserve()))
     sys.exit(app.exec())

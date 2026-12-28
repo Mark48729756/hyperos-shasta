@@ -1,4 +1,8 @@
 [Unit]
+DefaultDependencies=no
+RequiresMountsFor=/etc /var /home
+After=systemd-remount-fs.service
+Conflicts=shutdown.target
 Description=HyperOS: remove one-time first-boot autologin after setup
 Before=display-manager.service sddm.service
 

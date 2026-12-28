@@ -9,6 +9,7 @@ for a in vim winetricks; do [ -f /usr/share/applications/$a.desktop ] && ! grep 
 chmod 755 /usr/local/sbin/hyper-clam-ready; dpkg -s snapd >/dev/null 2>&1 && DEBIAN_FRONTEND=noninteractive apt-get purge -y snapd >/dev/null 2>&1
 rm -f /var/crash/*.crash
 fc-cache -f /usr/share/fonts/hyperos >/dev/null 2>&1 || true
+systemctl disable accounts-daemon.service udisks2.service >/dev/null 2>&1
 systemctl mask casper-md5check.service >/dev/null 2>&1
 systemctl enable hyper-boot-list.service clamav-daemon.socket hyper-clam-ready.path clamav-freshclam.service apparmor.service ufw.service >/dev/null 2>&1
 systemctl --global enable hyper-scan.path >/dev/null 2>&1

@@ -63,7 +63,18 @@ Item {
     NumberAnimation { id: introAnim; target: root; property: "intro"; from: 0; to: 1; duration: 520; easing.type: Easing.OutCubic }
     NumberAnimation { id: leaveAnim; target: root; property: "leave"; from: 0; to: 1; duration: 340; easing.type: Easing.InCubic
         onFinished: Qt.quit() }
-    function unlockNow() { if (leaving) return; leaving = true; leaveAnim.start(); stuck.restart() }
+    function unlockNow() { if (leaving) return; leaving = true
+        if (boot && hello.status === Loader.Ready) { pw.text = ""; pw.focus = false; welcome = true; helloMax.start(); if (desk) helloMin.start(); return }
+        leaveAnim.start(); stuck.restart() }
+    property bool desk: false; property bool welcome: false; property int tries: 0; property real helloShow: 0
+    Behavior on helloShow { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+    onWelcomeChanged: helloShow = welcome ? 1 : 0
+    onDeskChanged: if (welcome) helloMin.start()
+    Loader { id: deskFile; onLoaded: root.desk = true }
+    Timer { interval: 200; repeat: true; running: root.boot && !root.desk; onTriggered: deskFile.source = "file:///run/hyperos/ready.qml?" + (++root.tries) }
+    Timer { id: helloMin; interval: 700; onTriggered: root.helloEnd() }
+    Timer { id: helloMax; interval: 45000; onTriggered: root.helloEnd() }
+    function helloEnd() { if (welcome) Qt.quit() }
     Timer { id: stuck; interval: 3500; onTriggered: { root.leaving = false; leaveBack.start(); root.busy = false; pw.forceActiveFocus() } }
     NumberAnimation { id: leaveBack; target: root; property: "leave"; to: 0; duration: 260; easing.type: Easing.OutCubic }
     readonly property real vis: intro * (1 - leave)
@@ -291,6 +302,9 @@ Item {
     Loader { active: root.boot && !root.canSwitch; source: "file:///usr/share/hyperos/lockscreen/BootPower.qml"; opacity: root.vis
         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 40 * root.k; scale: root.k; transformOrigin: Item.Bottom
         onLoaded: { item.lang = root.lang; item.sm = Qt.binding(function() { return root.sm }) } }
+
+    Loader { id: hello; z: 100; anchors.fill: parent; active: root.boot; source: "file:///usr/share/hyperos/lockscreen/Welcome.qml"; opacity: root.helloShow; visible: opacity > 0
+        onLoaded: { item.lang = root.lang; item.on = Qt.binding(function() { return root.helloShow > 0 }); item.wall = Qt.binding(function() { return face.item && face.item.wall ? face.item.wall : "" }) } }
 
     Rectangle {
         visible: lay.text !== ""; opacity: root.vis

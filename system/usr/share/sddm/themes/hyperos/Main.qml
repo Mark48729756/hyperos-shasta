@@ -105,8 +105,12 @@ Rectangle {
         NumberAnimation { target: shakeT; property: "x"; to: -8; duration: 70 }
         NumberAnimation { target: shakeT; property: "x"; to: 0; duration: 50 } }
     Connections { target: sddm
-        function onLoginSucceeded() { leaveAnim.start() }
+        function onLoginSucceeded() { leaveAnim.start(); hello.opacity = 1; if (hello.item) hello.item.on = true }
         function onLoginFailed() { root.wrong = true; pw.text = ""; root.showPw = false; shake.start() } }
+
+    Loader { id: hello; z: 100; anchors.fill: parent; opacity: 0; visible: opacity > 0; source: root.intro === 1 ? "file:///usr/share/hyperos/lockscreen/Welcome.qml" : ""
+        Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+        onLoaded: { item.on = false; item.lang = root.lang; item.wall = look.item && look.item.wall ? look.item.wall : "" } }
 
     Rectangle { id: kb
         property int n: 0; property string cur: ""

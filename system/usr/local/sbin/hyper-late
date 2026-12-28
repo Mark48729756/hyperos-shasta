@@ -1,0 +1,8 @@
+#!/bin/bash
+end=$((SECONDS+120)); idle=$((SECONDS+45))
+while [ $SECONDS -lt $end ]; do
+  compgen -G '/run/user/*/hyperos-ready' >/dev/null && { sleep 6; exit 0; }
+  [ $SECONDS -ge $idle ] && [ ! -e /run/hyperos/start-locked ] && ! pgrep -x plasmashell >/dev/null && exit 0
+  sleep 1
+done
+exit 0

@@ -1,6 +1,9 @@
 [Unit]
+DefaultDependencies=no
+RequiresMountsFor=/etc /var /home
+Conflicts=shutdown.target
 Description=HyperOS: включение сразу на экран блокировки
-After=hyperos-oobe-cleanup.service local-fs.target
+After=hyperos-oobe-cleanup.service systemd-remount-fs.service systemd-tmpfiles-setup.service
 Before=display-manager.service
 
 [Service]

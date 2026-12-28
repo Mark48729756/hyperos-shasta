@@ -191,7 +191,7 @@ ROOT_FS="$(blkid -s TYPE -o value "$ROOT_PART")"; ROOT_FS="${ROOT_FS:-ext4}"
 if [ "$HAS_EFI" = "1" ]; then
     EFI_UUID="$(blkid -s UUID -o value "$EFI_PART")"
     [ -n "$EFI_UUID" ] || die "нет UUID у $EFI_PART"
-    echo "UUID=$EFI_UUID /boot/efi vfat umask=0077 0 2" >> "$TARGET/etc/fstab"
+    echo "UUID=$EFI_UUID /boot/efi vfat umask=0077,nofail 0 2" >> "$TARGET/etc/fstab"
 fi
 if [ "$WANT_SWAP" = "1" ] && [ "$ROOT_FS" != btrfs ]; then
     MEM_KB="$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)"

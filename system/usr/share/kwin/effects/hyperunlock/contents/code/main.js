@@ -6,6 +6,7 @@ function play() {
     for (var i = 0; i < l.length; i++) {
         var w = l[i];
         if (!w.visible || w.minimized || w.deleted) continue;
+        if (has(w, "ksplashqml") && !w.desktopWindow) continue;
         var a = [], g = w.geometry, curve = QEasingCurve.OutQuint, delay = 0;
         if (w.desktopWindow || has(w, "ksplashqml")) a.push({ type: Effect.Scale, from: 1.16, to: 1.0 });
         else if (has(w, "hyperdock")) a.push({ type: Effect.Translation, from: { value1: 0, value2: 170 }, to: { value1: 0, value2: 0 } });

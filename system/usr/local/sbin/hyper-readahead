@@ -5,14 +5,15 @@ replay: в следующий раз читаем всё это сразу и п
 Список остаётся на компьютере и виден только администратору."""
 import ctypes, fcntl, mmap, os, stat, struct, sys, time
 LIST, STAMP = "/var/lib/hyperos/readahead.list", "/var/lib/dpkg/status"
+BASE = "/usr/share/hyperos/readahead.list"
 SKIP = ("/var/log/", "/var/lib/clamav/", "/var/cache/apt/", "/var/lib/apt/", "/var/lib/hyperos/readahead", "/tmp/", "/var/tmp/", "/swap", "/boot/")
-PAGE, GAP, TOP = 4096, 16, 700 << 20
+PAGE, GAP, TOP = 4096, 16, 500 << 20
 libc = ctypes.CDLL(None, use_errno=True)
 
 def replay():
     free = int(next(l.split()[1] for l in open("/proc/meminfo") if l.startswith("MemAvailable"))) << 10
     left = min(TOP, free * 2 // 5); fd = -1; last = None
-    with open(LIST, encoding="utf-8", errors="surrogateescape") as f:
+    with open(LIST if os.path.exists(LIST) else BASE, encoding="utf-8", errors="surrogateescape") as f:
         for l in f:
             a, n, p = l.rstrip("\n").split("\t", 2); a, n = int(a), int(n); left -= n
             if left < 0: break
@@ -64,9 +65,9 @@ def record():
     import select
     while True:
         now = time.monotonic()
-        if until is None and any(open(f"/proc/{p}/comm").read() == "plasmashell\n" for p in os.listdir("/proc") if p.isdigit() and os.path.exists(f"/proc/{p}/comm")): until = now + 25
+        if until is None and any(os.path.exists(f"/run/user/{u}/hyperos-ready") for u in (os.listdir("/run/user") if os.path.isdir("/run/user") else ())): until = now + 2
         if now > (until or t0 + 240): break
-        end = now + 2
+        end = now + .5
         while (w := end - time.monotonic()) > 0 and select.select([fan], [], [], w)[0]:
             try: buf = os.read(fan, 65536)
             except OSError: break
@@ -74,21 +75,22 @@ def record():
                 n, _, _, _, _, fd, pid = struct.unpack("=IBBHQii", buf[:24]); buf = buf[n:]
                 if fd < 0: continue
                 try:
-                    if pid != me: p = os.readlink(f"/proc/self/fd/{fd}"); len(seen) < 15000 and p.startswith("/") and not p.startswith(SKIP) and seen.setdefault(p)
+                    if pid != me: p = os.readlink(f"/proc/self/fd/{fd}"); len(seen) < 15000 and p.startswith("/") and not p.startswith(SKIP) and seen.setdefault(p, time.monotonic())
                 except OSError: pass
                 os.close(fd)
     os.close(fan)
     if until is None: return
+    lock = min((t for p, t in seen.items() if p.endswith('/kscreenlocker_greet')), default=0) + 5
     out = []; size = 0
-    for p in seen:
+    for p, at in sorted(seen.items(), key=lambda x: x[1]):
         if "\n" in p or "\t" in p or p.endswith(" (deleted)"): continue
         try: g = list(parts(p))
         except OSError: continue
         k = sum(x[2] for x in g)
         if k > 200 << 20 or size + k > TOP: continue
-        size += k; out += [(a, b, c, p) for a, b, c in g]
+        size += k; out += [(at > lock, a, b, c, p) for a, b, c in g]
     out.sort(); fd = os.open(LIST + ".tmp", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8", errors="surrogateescape") as f: f.writelines(f"{b}\t{c}\t{p}\n" for _, b, c, p in out)
+    with os.fdopen(fd, "w", encoding="utf-8", errors="surrogateescape") as f: f.writelines(f"{b}\t{c}\t{p}\n" for _, _, b, c, p in out)
     os.replace(LIST + ".tmp", LIST); print(f"запомнил {len(seen)} файлов, {len(out)} кусков, {size >> 20} МБ")
 
 if sys.argv[1:] == ["record"]: record()

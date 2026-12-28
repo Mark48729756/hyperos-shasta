@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
 Name=HyperGestures
-Exec=python3 /usr/share/hyperos/gestures/hypergestures.py
+Exec=/usr/local/bin/hyper-later python3 /usr/share/hyperos/gestures/hypergestures.py
 X-KDE-autostart-after=panel
 NoDisplay=true

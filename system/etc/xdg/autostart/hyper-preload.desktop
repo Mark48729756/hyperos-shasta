@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=HyperOS preload
-Exec=/usr/local/bin/hyper-preload
+Exec=/usr/local/bin/hyper-later /usr/local/bin/hyper-preload
 OnlyShowIn=KDE;
 NoDisplay=true
 X-KDE-autostart-after=panel

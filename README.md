@@ -1,7 +1,7 @@
 <a href="https://mark48729756.github.io/hyperos-shasta/"><img src=".github/images/hero.webp" width="100%" alt="HyperOS. A free desktop system for your computer. Beautiful and calm."></a>
 
 <p align="center">
-  <a href="https://drive.google.com/uc?export=download&id=1jYOLEWitH9Y9uOO1WfI2hJ0OY0DouXHa"><img src=".github/images/download.webp" height="44" alt="Download 1.0 beta"></a>&nbsp;
+  <a href="https://drive.google.com/uc?export=download&id=19Z4IFzmc1E7r8TaBc34CLeUJ51SWO579"><img src=".github/images/download.webp" height="44" alt="Download 1.0 beta"></a>&nbsp;
   <a href="https://mark48729756.github.io/hyperos-shasta/"><img src=".github/images/website.webp" height="44" alt="Website"></a>
 </p>
 
@@ -32,10 +32,10 @@ HyperOS 1.0 “Shasta” is the first open beta. Many `.exe` files start through
 
 ## Install
 
-**[Download HyperOS-1.0-beta.iso](https://drive.google.com/uc?export=download&id=1jYOLEWitH9Y9uOO1WfI2hJ0OY0DouXHa)** (5.2 GB, Google Drive)
+**[Download HyperOS-1.0-beta.iso](https://drive.google.com/uc?export=download&id=19Z4IFzmc1E7r8TaBc34CLeUJ51SWO579)** (5.2 GB, Google Drive)
 
 ```text
-SHA-256  f4d12bc06460f3e9616f5176df4e92f15fedad37134fd6d88a1819331e12afdc
+SHA-256  a53de88b0290a5054fec98711c266f19ca5204d293be65d0924675e018984fa3
 ```
 
 1. Download the ISO. Google Drive warns that it cannot scan a file this large; choose **Download anyway**.

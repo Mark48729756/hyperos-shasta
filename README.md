@@ -1,7 +1,7 @@
 <a href="https://mark48729756.github.io/hyperos-shasta/"><img src=".github/images/hero.webp" width="100%" alt="HyperOS. A free desktop system for your computer. Beautiful and calm."></a>
 
 <p align="center">
-  <a href="#install"><img src=".github/images/download.webp" height="44" alt="Download 1.0 beta"></a>&nbsp;
+  <a href="https://drive.google.com/uc?export=download&id=18RDQzQa7ivleqyteyjm-_6s_vaMUJYOt"><img src=".github/images/download.webp" height="44" alt="Download 1.0 beta"></a>&nbsp;
   <a href="https://mark48729756.github.io/hyperos-shasta/"><img src=".github/images/website.webp" height="44" alt="Website"></a>
 </p>
 
@@ -32,9 +32,13 @@ HyperOS 1.0 “Shasta” is the first open beta. Many `.exe` files start through
 
 ## Install
 
-The download is moving to a new home and will be back soon. Please do not install HyperOS from other places.
+**[Download HyperOS-1.0-beta.iso](https://drive.google.com/uc?export=download&id=18RDQzQa7ivleqyteyjm-_6s_vaMUJYOt)** (4.9 GB, Google Drive)
 
-1. Download the ISO.
+```text
+SHA-256  b0c590511bb6c6341e0d8ed0661b825ea2664db4c3937b2353e74d1e2df5f7cd
+```
+
+1. Download the ISO. Google Drive warns that it cannot scan a file this large; choose **Download anyway**.
 2. Write it to a USB stick of 8 GB or more with Rufus or balenaEtcher. Everything on the stick is erased.
 3. Start the computer from the stick. You can try the system without installing it.
 4. Press **Install** and choose a disk. The chosen disk is erased completely, so back up first.

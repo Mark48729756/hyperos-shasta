@@ -16,7 +16,7 @@ const ru = {
   betaText: "Это первая открытая бета. Она годится на каждый день, но ошибки возможны: не ставьте её на компьютер, где лежит единственная копия важных файлов.",
   installTitle: "Установка за четыре шага",
   step1: "Скачайте образ",
-  step1Text: "Файл ISO, около 5,2 ГБ.",
+  step1Text: "Файл ISO, около 4,9 ГБ.",
   step2: "Запишите на флешку",
   step2Text: "От 8 ГБ, программой Rufus или balenaEtcher. Всё, что на ней было, сотрётся.",
   step3: "Включите компьютер с неё",
@@ -42,7 +42,7 @@ const ru = {
   legal: "HyperOS Shasta — независимый проект. Он не связан с Xiaomi, Microsoft, Canonical и KDE; названия принадлежат их владельцам.",
   windowsTitle: "Программы для Windows",
   windowsText: "Многие .exe запускаются через Proton прямо из системы. Игры с жёсткой защитой от читов обычно не работают.",
-  heroNote: "1.0 beta · 5,2 ГБ · для 64-разрядных Intel и AMD",
+  heroNote: "1.0 beta · 4,9 ГБ · для 64-разрядных Intel и AMD",
   dockTitle: "Док из стекла",
   dockText: "Преломляет и размывает всё, что за ним.",
   wallsTitle: "Пять обоев",
@@ -78,7 +78,7 @@ const uk = {
   betaText: "Це перша відкрита бета. Вона годиться на кожен день, але помилки можливі: не ставте її на компʼютер, де лежить єдина копія важливих файлів.",
   installTitle: "Встановлення за чотири кроки",
   step1: "Завантажте образ",
-  step1Text: "Файл ISO, близько 5,2 ГБ.",
+  step1Text: "Файл ISO, близько 4,9 ГБ.",
   step2: "Запишіть на флешку",
   step2Text: "Від 8 ГБ, програмою Rufus або balenaEtcher. Усе, що на ній було, зітреться.",
   step3: "Увімкніть компʼютер з неї",
@@ -104,7 +104,7 @@ const uk = {
   legal: "HyperOS Shasta — незалежний проєкт. Він не повʼязаний із Xiaomi, Microsoft, Canonical і KDE; назви належать їхнім власникам.",
   windowsTitle: "Програми для Windows",
   windowsText: "Багато .exe запускаються через Proton просто із системи. Ігри з жорстким захистом від чітів зазвичай не працюють.",
-  heroNote: "1.0 beta · 5,2 ГБ · для 64-розрядних Intel і AMD",
+  heroNote: "1.0 beta · 4,9 ГБ · для 64-розрядних Intel і AMD",
   dockTitle: "Док зі скла",
   dockText: "Заломлює і розмиває все, що за ним.",
   wallsTitle: "Пʼять шпалер",
@@ -140,7 +140,7 @@ const kk = {
   betaText: "Бұл алғашқы ашық бета. Күнделікті жұмысқа жарайды, бірақ қателер болуы мүмкін: маңызды файлдардың жалғыз көшірмесі тұрған компьютерге орнатпаңыз.",
   installTitle: "Төрт қадамда орнату",
   step1: "Бейнені жүктеңіз",
-  step1Text: "ISO файлы, шамамен 5,2 ГБ.",
+  step1Text: "ISO файлы, шамамен 4,9 ГБ.",
   step2: "Флешкаға жазыңыз",
   step2Text: "8 ГБ-тан бастап, Rufus немесе balenaEtcher арқылы. Ондағының бәрі өшіріледі.",
   step3: "Компьютерді содан қосыңыз",
@@ -166,7 +166,7 @@ const kk = {
   legal: "HyperOS Shasta — тәуелсіз жоба. Ол Xiaomi, Microsoft, Canonical және KDE-мен байланысты емес; атаулар иелеріне тиесілі.",
   windowsTitle: "Windows бағдарламалары",
   windowsText: "Көптеген .exe файлдары Proton арқылы жүйеден тікелей іске қосылады. Қатаң античиті бар ойындар әдетте жүрмейді.",
-  heroNote: "1.0 beta · 5,2 ГБ · 64 разрядты Intel мен AMD үшін",
+  heroNote: "1.0 beta · 4,9 ГБ · 64 разрядты Intel мен AMD үшін",
   dockTitle: "Шыныдан жасалған док",
   dockText: "Артындағының бәрін сындырып, бұлдыратады.",
   wallsTitle: "Бес тұсқағаз",
@@ -194,8 +194,8 @@ const languages = Object.keys(dictionaries);
 
 // The current image. Leave the url empty to close the download.
 const DOWNLOAD = {
-  url: "",
-  sha256: "",
+  url: "https://drive.google.com/uc?export=download&id=18RDQzQa7ivleqyteyjm-_6s_vaMUJYOt",
+  sha256: "b0c590511bb6c6341e0d8ed0661b825ea2664db4c3937b2353e74d1e2df5f7cd",
 };
 
 function preferred() {

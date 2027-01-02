@@ -229,7 +229,7 @@ def _step(S):
     S["nocam"] = 0
     if res == "none":
         S["empty"] += 1; put("off"); _pause(1.0 if S["empty"] < 20 else 6.0); return
-    if res: log("лицо распознано, разблокировка"); put("ok"); time.sleep(0.85); unlock(); S["done"] = True; return
+    if res: log("лицо распознано, разблокировка"); put("ok"); time.sleep(1.2); unlock(); S["done"] = True; return
     S["tries"] += 1; S["empty"] = 0; log("лицо не распознано, попытка", S["tries"]); put("fail"); time.sleep(1.6)
     if S["tries"] >= cfg["max_tries"]: put("off"); S["done"] = True
 

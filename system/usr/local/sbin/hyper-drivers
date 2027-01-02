@@ -1,10 +1,24 @@
 #!/bin/bash
 m=/var/lib/hyperos/drivers-done; [ -e "$m" ] && exit 0
+S=${HYPER_SYS:-/sys}; export DEBIAN_FRONTEND=noninteractive PATH=/usr/sbin:/usr/bin:/sbin:/bin
 mkdir -p /var/lib/hyperos
+
+nvidia_works() {
+  local d; for d in "$S"/bus/pci/devices/*; do
+    [ "$(cat "$d/vendor" 2>/dev/null)" = 0x10de ] || continue
+    case "$(cat "$d/class" 2>/dev/null)" in 0x03*) [ "$(basename "$(readlink "$d/driver")")" = nvidia ] && return 0 ;; esac
+  done; return 1
+}
+[ "${1:-}" = check ] && { nvidia_works && echo "видеодрайвер работает, не трогаем" || echo "драйвер NVIDIA не занят картой"; exit 0; }
+
+dpkg --configure -a
 for i in $(seq 1 30); do ping -c1 -W2 archive.ubuntu.com >/dev/null 2>&1 && break; sleep 10; done
 ping -c1 -W2 archive.ubuntu.com >/dev/null 2>&1 || exit 0
 apt-get update -qq
-ubuntu-drivers install || ubuntu-drivers autoinstall || true
+if nvidia_works; then
+  ubuntu-drivers list 2>/dev/null | sed 's/[ ,].*//' | grep -E '^[a-z0-9][a-z0-9+.-]+$' | grep -v nvidia | while read -r p; do apt-get install -y "$p" </dev/null || true; done
+else ubuntu-drivers install || ubuntu-drivers autoinstall || true; fi
+dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' 'nvidia-driver-*-open' 2>/dev/null | grep '^ii' >/dev/null && rm -f /etc/modprobe.d/hyperos-nvidia.conf
 fwupdmgr refresh --force >/dev/null 2>&1; fwupdmgr get-updates >/dev/null 2>&1
 if grep -qi virtualbox /sys/class/dmi/id/sys_vendor /sys/class/dmi/id/product_name 2>/dev/null; then
   apt-get install -y --no-install-recommends virtualbox-guest-utils virtualbox-guest-x11 virtualbox-guest-dkms linux-headers-generic || true

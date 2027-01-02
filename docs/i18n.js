@@ -194,8 +194,8 @@ const languages = Object.keys(dictionaries);
 
 // The current image. Leave the url empty to close the download.
 const DOWNLOAD = {
-  url: "https://drive.google.com/uc?export=download&id=1zB0CthnS00ImHXNsshJtG1OMQLcGGqY1",
-  sha256: "86a67a13dbcc752200b95f0b2643a0fbc424b225b7a40154e653e6a1505a82f4",
+  url: "",
+  sha256: "",
 };
 
 function preferred() {

@@ -1,77 +1,90 @@
 import QtQuick
+import QtQuick.Shapes
 Item {
     id: ic
     property real size: 120
     property string mode: "idle"
     property color col: "#ffffff"
-    property real nodA: 0
-    property real turnA: 0
-    property real okP: 0
+    property real q: 0
     property real faceOp: 1
-    property real pulse: 0
+    property real yaw: 0
+    property real lid: 0
+    property real spin: -1
+    property real blue: 0
+    property real tickP: 0
+    property real shake: 0
     width: size; height: size
-    readonly property color okCol: "#30d158"
-    readonly property color badCol: "#ff453a"
-    property color tint: mode === "ok" ? okCol : (mode === "fail" ? badCol : col)
-    Behavior on tint { ColorAnimation { duration: 180 } }
-    onTintChanged: { frame.requestPaint(); face.requestPaint(); tick.requestPaint() }
-    onSizeChanged: { frame.requestPaint(); face.requestPaint(); tick.requestPaint() }
-    onOkPChanged: tick.requestPaint()
-
-    SequentialAnimation { id: scanAnim; running: ic.mode === "scan"; loops: Animation.Infinite
-        NumberAnimation { target: ic; property: "pulse"; to: 1; duration: 900; easing.type: Easing.InOutSine }
-        NumberAnimation { target: ic; property: "pulse"; to: 0; duration: 900; easing.type: Easing.InOutSine } }
+    readonly property real lw: Math.max(2, size * 0.062)
+    readonly property bool spinning: spin >= 0 && spin < 1 && rings.status !== ShaderEffect.Error
+    property color tint: mode === "fail" ? "#ff453a" : col
+    Behavior on tint { ColorAnimation { duration: 200 } }
+    function mix(a, b) { return size * (a + (b - a) * q) }
+    function rest() { q = 0; spin = -1; blue = 0; tickP = 0 }
+    SequentialAnimation { id: lookAnim; loops: Animation.Infinite
+        PauseAnimation { duration: 220 }
+        NumberAnimation { target: ic; property: "lid"; to: 1; duration: 110; easing.type: Easing.InQuad }
+        NumberAnimation { target: ic; property: "lid"; to: 0; duration: 170; easing.type: Easing.OutQuad }
+        NumberAnimation { target: ic; property: "yaw"; to: -1; duration: 420; easing.type: Easing.InOutCubic }
+        PauseAnimation { duration: 110 }
+        NumberAnimation { target: ic; property: "yaw"; to: 1; duration: 560; easing.type: Easing.InOutCubic }
+        PauseAnimation { duration: 110 }
+        NumberAnimation { target: ic; property: "yaw"; to: 0; duration: 420; easing.type: Easing.InOutCubic } }
     SequentialAnimation { id: okAnim
-        NumberAnimation { target: ic; property: "nodA"; to: 26; duration: 170; easing.type: Easing.OutQuad }
-        NumberAnimation { target: ic; property: "nodA"; to: -14; duration: 200; easing.type: Easing.InOutQuad }
-        NumberAnimation { target: ic; property: "nodA"; to: 20; duration: 190; easing.type: Easing.InOutQuad }
-        NumberAnimation { target: ic; property: "nodA"; to: 0; duration: 150; easing.type: Easing.InQuad }
         ParallelAnimation {
-            NumberAnimation { target: ic; property: "faceOp"; to: 0; duration: 220 }
-            NumberAnimation { target: ic; property: "okP"; to: 1; duration: 380; easing.type: Easing.OutCubic } } }
+            NumberAnimation { target: ic; property: "faceOp"; to: 0; duration: 110 }
+            NumberAnimation { target: ic; property: "q"; to: 1; duration: 130; easing.type: Easing.InOutQuad } }
+        ParallelAnimation {
+            NumberAnimation { target: ic; property: "spin"; from: 0; to: 1; duration: 520 }
+            SequentialAnimation { NumberAnimation { target: ic; property: "blue"; to: 1; duration: 90 } PauseAnimation { duration: 320 } NumberAnimation { target: ic; property: "blue"; to: 0; duration: 110 } }
+            SequentialAnimation { PauseAnimation { duration: 480 } NumberAnimation { target: ic; property: "tickP"; to: 1; duration: 190; easing.type: Easing.OutCubic } } } }
     SequentialAnimation { id: failAnim
-        NumberAnimation { target: ic; property: "turnA"; to: -34; duration: 110; easing.type: Easing.OutQuad }
-        NumberAnimation { target: ic; property: "turnA"; to: 34; duration: 190; easing.type: Easing.InOutQuad }
-        NumberAnimation { target: ic; property: "turnA"; to: -28; duration: 180; easing.type: Easing.InOutQuad }
-        NumberAnimation { target: ic; property: "turnA"; to: 20; duration: 160; easing.type: Easing.InOutQuad }
-        NumberAnimation { target: ic; property: "turnA"; to: 0; duration: 140; easing.type: Easing.OutQuad } }
-    onModeChanged: {
-        okAnim.stop(); failAnim.stop()
-        if (mode === "ok") { faceOp = 1; okP = 0; okAnim.start() }
-        else if (mode === "fail") { faceOp = 1; okP = 0; failAnim.start() }
-        else { nodA = 0; turnA = 0; faceOp = 1; okP = 0 }
+        ParallelAnimation { NumberAnimation { target: ic; property: "yaw"; to: -1.2; duration: 90; easing.type: Easing.OutQuad } NumberAnimation { target: ic; property: "shake"; to: -0.05; duration: 90; easing.type: Easing.OutQuad } }
+        ParallelAnimation { NumberAnimation { target: ic; property: "yaw"; to: 1.1; duration: 130; easing.type: Easing.InOutQuad } NumberAnimation { target: ic; property: "shake"; to: 0.045; duration: 130; easing.type: Easing.InOutQuad } }
+        ParallelAnimation { NumberAnimation { target: ic; property: "yaw"; to: -0.8; duration: 125; easing.type: Easing.InOutQuad } NumberAnimation { target: ic; property: "shake"; to: -0.03; duration: 125; easing.type: Easing.InOutQuad } }
+        ParallelAnimation { NumberAnimation { target: ic; property: "yaw"; to: 0; duration: 150; easing.type: Easing.InOutQuad } NumberAnimation { target: ic; property: "shake"; to: 0; duration: 150; easing.type: Easing.InOutQuad } } }
+    ParallelAnimation { id: backAnim
+        NumberAnimation { target: ic; property: "faceOp"; to: 1; duration: 200 }
+        NumberAnimation { target: ic; property: "yaw"; to: 0; duration: 160 }
+        NumberAnimation { target: ic; property: "lid"; to: 0; duration: 120 }
+        NumberAnimation { target: ic; property: "shake"; to: 0; duration: 120 }
+        onFinished: if (ic.mode === "scan") lookAnim.restart() }
+    function play() {
+        okAnim.stop(); failAnim.stop(); backAnim.stop(); lookAnim.stop()
+        if (mode === "ok") okAnim.start()
+        else { rest(); if (mode === "fail") { faceOp = 1; lid = 0; failAnim.start() } else backAnim.start() }
     }
+    onModeChanged: play()
+    Component.onCompleted: if (mode !== "idle") play()
 
-    Canvas { id: frame; anchors.fill: parent; antialiasing: true
-        onPaint: {
-            var c = getContext("2d"), u = ic.size; c.clearRect(0, 0, u, u)
-            c.strokeStyle = ic.tint; c.lineWidth = u * 0.075; c.lineCap = "round"; c.lineJoin = "round"
-            var m = u * 0.09, a = u * 0.30, r = u * 0.17
-            function corner(x, y, dx, dy) { c.beginPath(); c.moveTo(x, y + dy * a); c.lineTo(x, y + dy * r); c.quadraticCurveTo(x, y, x + dx * r, y); c.lineTo(x + dx * a, y); c.stroke() }
-            corner(m, m, 1, 1); corner(u - m, m, -1, 1); corner(m, u - m, 1, -1); corner(u - m, u - m, -1, -1)
-        } }
-    Canvas { id: face; anchors.fill: parent; antialiasing: true
-        opacity: ic.faceOp * (ic.mode === "scan" ? 0.8 + 0.2 * ic.pulse : 1)
-        transform: [
-            Rotation { origin.x: ic.size / 2; origin.y: ic.size / 2; axis { x: 1; y: 0; z: 0 } angle: ic.nodA },
-            Rotation { origin.x: ic.size / 2; origin.y: ic.size / 2; axis { x: 0; y: 1; z: 0 } angle: ic.turnA } ]
-        onPaint: {
-            var c = getContext("2d"), u = ic.size; c.clearRect(0, 0, u, u)
-            c.strokeStyle = ic.tint; c.lineWidth = u * 0.07; c.lineCap = "round"; c.lineJoin = "round"
-            c.beginPath(); c.moveTo(u * 0.36, u * 0.36); c.lineTo(u * 0.36, u * 0.45); c.stroke()
-            c.beginPath(); c.moveTo(u * 0.64, u * 0.36); c.lineTo(u * 0.64, u * 0.45); c.stroke()
-            c.beginPath(); c.moveTo(u * 0.50, u * 0.38); c.lineTo(u * 0.50, u * 0.56); c.quadraticCurveTo(u * 0.50, u * 0.62, u * 0.44, u * 0.60); c.stroke()
-            c.beginPath(); c.moveTo(u * 0.34, u * 0.69); c.quadraticCurveTo(u * 0.50, u * 0.84, u * 0.66, u * 0.69); c.stroke()
-        } }
-    Canvas { id: tick; anchors.fill: parent; antialiasing: true; opacity: ic.okP > 0 ? 1 : 0
-        onPaint: {
-            var c = getContext("2d"), u = ic.size; c.clearRect(0, 0, u, u)
-            if (ic.okP <= 0) return
-            c.strokeStyle = ic.okCol; c.lineWidth = u * 0.085; c.lineCap = "round"; c.lineJoin = "round"
-            var p = [[0.29 * u, 0.52 * u], [0.45 * u, 0.67 * u], [0.72 * u, 0.36 * u]], l1 = 0.22 * u, l2 = 0.42 * u, t = ic.okP * (l1 + l2)
-            c.beginPath(); c.moveTo(p[0][0], p[0][1])
-            if (t <= l1) c.lineTo(p[0][0] + (p[1][0] - p[0][0]) * t / l1, p[0][1] + (p[1][1] - p[0][1]) * t / l1)
-            else { var k = (t - l1) / l2; c.lineTo(p[1][0], p[1][1]); c.lineTo(p[1][0] + (p[2][0] - p[1][0]) * k, p[1][1] + (p[2][1] - p[1][1]) * k) }
-            c.stroke()
-        } }
+    Item { width: ic.size; height: ic.size; x: ic.shake * ic.size
+        Repeater { model: 4
+            Shape { width: ic.size; height: ic.size; rotation: index * 90; visible: !ic.spinning; preferredRendererType: Shape.CurveRenderer
+                ShapePath { strokeColor: ic.tint; strokeWidth: ic.lw; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                    startX: ic.mix(0.35, 0.5); startY: ic.mix(0.09, 0.08)
+                    PathLine { x: ic.mix(0.28, 0.4999); y: ic.mix(0.09, 0.08) }
+                    PathCubic { control1X: ic.mix(0.16, 0.268); control1Y: ic.mix(0.09, 0.08); control2X: ic.mix(0.09, 0.08); control2Y: ic.mix(0.16, 0.268); x: ic.mix(0.09, 0.08); y: ic.mix(0.28, 0.4999) }
+                    PathLine { x: ic.mix(0.09, 0.08); y: ic.mix(0.35, 0.5) } } } }
+        ShaderEffect { id: rings; anchors.centerIn: parent; width: ic.size * 1.3; height: width; visible: ic.spinning || warm; opacity: ic.spinning ? 1 : 0.004
+            property real t: Math.max(0, ic.spin); property bool warm: ic.mode === "scan" && !warmed; property bool warmed: false; property real shut: 0.02; property real side: width; property real rad: ic.size * 0.42; property real lw: ic.lw; property real blue: ic.blue
+            Timer { running: rings.warm; interval: 500; onTriggered: rings.warmed = true }
+                fragmentShader: "file:///usr/share/hyperos/lockscreen/facerings.frag.qsb" }
+        Item { width: ic.size; height: ic.size; opacity: ic.faceOp; visible: opacity > 0
+            Repeater { model: [0.335, 0.665]
+                Rectangle { width: ic.lw; height: ic.size * (0.137 - 0.055 * ic.lid); radius: ic.lw / 2; color: ic.tint; antialiasing: true
+                    x: ic.size * (modelData + 0.055 * ic.yaw) - ic.lw / 2; y: ic.size * (0.334 + 0.030 * ic.lid) } }
+            Shape { width: ic.size; height: ic.size; x: ic.size * 0.095 * ic.yaw; preferredRendererType: Shape.CurveRenderer
+                ShapePath { strokeColor: ic.tint; strokeWidth: ic.lw; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                    startX: ic.size * 0.515; startY: ic.size * 0.365; PathLine { relativeX: 0; relativeY: ic.size * 0.15 }
+                    PathQuad { x: ic.size * 0.455; y: ic.size * 0.57; controlX: ic.size * 0.515; controlY: ic.size * 0.57 } } }
+            Shape { width: ic.size; height: ic.size; x: ic.size * 0.04 * ic.yaw; preferredRendererType: Shape.CurveRenderer
+                ShapePath { strokeColor: ic.tint; strokeWidth: ic.lw; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                    startX: ic.size * 0.345; startY: ic.size * 0.675; PathCubic { control1X: ic.size * 0.43; control1Y: ic.size * 0.76; control2X: ic.size * 0.57; control2Y: ic.size * 0.76; x: ic.size * 0.655; y: ic.size * 0.675 } } } }
+        Shape { id: tick; width: ic.size; height: ic.size; visible: ic.tickP > 0; preferredRendererType: Shape.CurveRenderer
+            readonly property real a: Math.min(1, ic.tickP / 0.36)
+            readonly property real b: Math.max(0.001, (ic.tickP - 0.36) / 0.64)
+            ShapePath { strokeColor: ic.tint; strokeWidth: ic.lw * 1.1; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                startX: ic.size * 0.325; startY: ic.size * 0.515
+                PathLine { x: ic.size * (0.325 + 0.125 * tick.a); y: ic.size * (0.515 + 0.125 * tick.a) }
+                PathLine { x: ic.size * (0.325 + 0.125 * tick.a + 0.235 * tick.b); y: ic.size * (0.515 + 0.125 * tick.a - 0.265 * tick.b) } } }
+    }
 }

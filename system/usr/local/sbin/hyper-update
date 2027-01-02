@@ -66,6 +66,9 @@ run() {
   for x in dev dev/pts proc sys run; do mount --bind "/$x" "$T/$x" 2>>"$LOG"; done
   chroot "$T" /bin/bash -s >>"$LOG" 2>&1 <<'IN'
 export DEBIAN_FRONTEND=noninteractive PATH=/usr/sbin:/usr/bin:/sbin:/bin
+dpkg --configure -a; rm -f /var/lib/hyperos/drivers-done
+dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' 'nvidia-driver-*-open' 2>/dev/null | grep '^ii' >/dev/null && rm -f /etc/modprobe.d/hyperos-nvidia.conf
+dpkg-divert --local --rename --divert /lib/modprobe.d/nvidia-graphics-drivers.off --add /lib/modprobe.d/nvidia-graphics-drivers.conf >/dev/null 2>&1 || true
 groupadd -f gamemode; getent passwd | awk -F: '$3>=1000 && $3<60000{print $1}' | while read -r u; do usermod -aG gamemode "$u"; done
 ldconfig; glib-compile-schemas /usr/share/glib-2.0/schemas; gtk-update-icon-cache -qf /usr/share/icons/HyperOS; update-desktop-database -q /usr/share/applications; fc-cache -s
 rm -rf /var/cache/apparmor/*; rm -f /var/lib/hyperos/oobe-login-used /var/lib/hyperos/start-failed /var/lib/hyperos/readahead.list; for u in accounts-daemon udisks2; do rm -f /etc/systemd/system/*.target.wants/$u.service; done

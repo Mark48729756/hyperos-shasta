@@ -25,7 +25,7 @@ if __name__ == "__main__":
         name = pyqtProperty(str, lambda s: e["name"], constant=True); icon = pyqtProperty(str, lambda s: e["icon"], constant=True); dark = pyqtProperty(bool, lambda s: is_dark(), constant=True)
     ap, g, bl = App(), Gate(app_id), Blur("hypergate"); eng = QQmlApplicationEngine(); eng.addImageProvider("theme", SquircleIcons()); c = eng.rootContext()
     c.setContextProperty("app", ap); c.setContextProperty("gate", g); c.setContextProperty("blur", bl); ok = []
-    g.opened.connect(lambda: (ok.append(1), QTimer.singleShot(260 if g.face else 60, q.quit)))
+    g.opened.connect(lambda: (ok.append(1), QTimer.singleShot(820 if g.face else 60, q.quit)))
     eng.load(QUrl.fromLocalFile(str(B / "Gate.qml")))
     if not eng.rootObjects(): sys.exit(1)
     bl.win = eng.rootObjects()[0]; q.exec(); g.stop()

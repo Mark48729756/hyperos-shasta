@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 
 Item {
     id: root
@@ -86,7 +87,7 @@ Item {
     readonly property bool fidWant: fidState === "scanning" || fidState === "ok" || fidState === "fail"
     readonly property string fidText: fidState === "fail" ? tr("fail") : (fidState === "scanning" && fidPrompt === "left" ? tr("left") : (fidState === "scanning" && fidPrompt === "right" ? tr("right") : ""))
     onFidStateChanged: { if (fidState === "scanning") iconMode = "scan"; else if (fidState === "ok") { iconMode = "ok"; okLeave.restart() } else if (fidState === "fail") iconMode = "fail" }
-    Timer { id: okLeave; interval: 520; onTriggered: root.unlockNow() }
+    Timer { id: okLeave; interval: 860; onTriggered: root.unlockNow() }
     function applyBus(st, pr, lay) { fidPrompt = pr; fidState = st; if (lay !== "") layout = lay }
     Loader { source: "file:///usr/share/hyperos/lockscreen/FidBus.qml"
         onLoaded: { item.message.connect(root.applyBus); root.fidDir = item.own } }
@@ -107,64 +108,88 @@ Item {
         id: ic
         property real size: 120
         property string mode: "idle"
-        property real nodA: 0
-        property real turnA: 0
-        property real okP: 0
+        property color col: "#ffffff"
+        property real q: 0
         property real faceOp: 1
-        property real pulse: 0
+        property real yaw: 0
+        property real lid: 0
+        property real spin: -1
+        property real blue: 0
+        property real tickP: 0
+        property real shake: 0
         width: size; height: size
-        readonly property color tint: mode === "ok" ? "#30d158" : (mode === "fail" ? "#ff453a" : "#ffffff")
-        readonly property real lw: Math.max(2, size * 0.07)
-        SequentialAnimation { running: ic.mode === "scan"; loops: Animation.Infinite
-            NumberAnimation { target: ic; property: "pulse"; to: 1; duration: 900; easing.type: Easing.InOutSine }
-            NumberAnimation { target: ic; property: "pulse"; to: 0; duration: 900; easing.type: Easing.InOutSine } }
+        readonly property real lw: Math.max(2, size * 0.062)
+        readonly property bool spinning: spin >= 0 && spin < 1 && rings.status !== ShaderEffect.Error
+        property color tint: mode === "fail" ? "#ff453a" : col
+        Behavior on tint { ColorAnimation { duration: 200 } }
+        function mix(a, b) { return size * (a + (b - a) * q) }
+        function rest() { q = 0; spin = -1; blue = 0; tickP = 0 }
+        SequentialAnimation { id: lookAnim; loops: Animation.Infinite
+            PauseAnimation { duration: 220 }
+            NumberAnimation { target: ic; property: "lid"; to: 1; duration: 110; easing.type: Easing.InQuad }
+            NumberAnimation { target: ic; property: "lid"; to: 0; duration: 170; easing.type: Easing.OutQuad }
+            NumberAnimation { target: ic; property: "yaw"; to: -1; duration: 420; easing.type: Easing.InOutCubic }
+            PauseAnimation { duration: 110 }
+            NumberAnimation { target: ic; property: "yaw"; to: 1; duration: 560; easing.type: Easing.InOutCubic }
+            PauseAnimation { duration: 110 }
+            NumberAnimation { target: ic; property: "yaw"; to: 0; duration: 420; easing.type: Easing.InOutCubic } }
         SequentialAnimation { id: okAnim
-            NumberAnimation { target: ic; property: "nodA"; to: 26; duration: 170; easing.type: Easing.OutQuad }
-            NumberAnimation { target: ic; property: "nodA"; to: -14; duration: 200; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: ic; property: "nodA"; to: 20; duration: 190; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: ic; property: "nodA"; to: 0; duration: 150; easing.type: Easing.InQuad }
             ParallelAnimation {
-                NumberAnimation { target: ic; property: "faceOp"; to: 0; duration: 220 }
-                NumberAnimation { target: ic; property: "okP"; to: 1; duration: 380; easing.type: Easing.OutBack } } }
+                NumberAnimation { target: ic; property: "faceOp"; to: 0; duration: 110 }
+                NumberAnimation { target: ic; property: "q"; to: 1; duration: 130; easing.type: Easing.InOutQuad } }
+            ParallelAnimation {
+                NumberAnimation { target: ic; property: "spin"; from: 0; to: 1; duration: 520 }
+                SequentialAnimation { NumberAnimation { target: ic; property: "blue"; to: 1; duration: 90 } PauseAnimation { duration: 320 } NumberAnimation { target: ic; property: "blue"; to: 0; duration: 110 } }
+                SequentialAnimation { PauseAnimation { duration: 480 } NumberAnimation { target: ic; property: "tickP"; to: 1; duration: 190; easing.type: Easing.OutCubic } } } }
         SequentialAnimation { id: failAnim
-            NumberAnimation { target: ic; property: "turnA"; to: -34; duration: 110; easing.type: Easing.OutQuad }
-            NumberAnimation { target: ic; property: "turnA"; to: 34; duration: 190; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: ic; property: "turnA"; to: -28; duration: 180; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: ic; property: "turnA"; to: 20; duration: 160; easing.type: Easing.InOutQuad }
-            NumberAnimation { target: ic; property: "turnA"; to: 0; duration: 140; easing.type: Easing.OutQuad } }
-        onModeChanged: {
-            okAnim.stop(); failAnim.stop()
-            if (mode === "ok") { faceOp = 1; okP = 0; okAnim.start() }
-            else if (mode === "fail") { faceOp = 1; okP = 0; failAnim.start() }
-            else { nodA = 0; turnA = 0; faceOp = 1; okP = 0 }
+            ParallelAnimation { NumberAnimation { target: ic; property: "yaw"; to: -1.2; duration: 90; easing.type: Easing.OutQuad } NumberAnimation { target: ic; property: "shake"; to: -0.05; duration: 90; easing.type: Easing.OutQuad } }
+            ParallelAnimation { NumberAnimation { target: ic; property: "yaw"; to: 1.1; duration: 130; easing.type: Easing.InOutQuad } NumberAnimation { target: ic; property: "shake"; to: 0.045; duration: 130; easing.type: Easing.InOutQuad } }
+            ParallelAnimation { NumberAnimation { target: ic; property: "yaw"; to: -0.8; duration: 125; easing.type: Easing.InOutQuad } NumberAnimation { target: ic; property: "shake"; to: -0.03; duration: 125; easing.type: Easing.InOutQuad } }
+            ParallelAnimation { NumberAnimation { target: ic; property: "yaw"; to: 0; duration: 150; easing.type: Easing.InOutQuad } NumberAnimation { target: ic; property: "shake"; to: 0; duration: 150; easing.type: Easing.InOutQuad } } }
+        ParallelAnimation { id: backAnim
+            NumberAnimation { target: ic; property: "faceOp"; to: 1; duration: 200 }
+            NumberAnimation { target: ic; property: "yaw"; to: 0; duration: 160 }
+            NumberAnimation { target: ic; property: "lid"; to: 0; duration: 120 }
+            NumberAnimation { target: ic; property: "shake"; to: 0; duration: 120 }
+            onFinished: if (ic.mode === "scan") lookAnim.restart() }
+        function play() {
+            okAnim.stop(); failAnim.stop(); backAnim.stop(); lookAnim.stop()
+            if (mode === "ok") okAnim.start()
+            else { rest(); if (mode === "fail") { faceOp = 1; lid = 0; failAnim.start() } else backAnim.start() }
         }
-        Repeater { model: 4
-            Item {
-                readonly property real a: ic.size * 0.30
-                readonly property real m: ic.size * 0.09
-                width: a; height: a; clip: true
-                x: (index % 2 === 0) ? m : ic.size - m - a
-                y: index < 2 ? m : ic.size - m - a
-                Rectangle { width: parent.a * 2; height: parent.a * 2; radius: ic.size * 0.17; color: "transparent"
-                    border.width: ic.lw; border.color: ic.tint
-                    x: (index % 2 === 0) ? 0 : -parent.a; y: index < 2 ? 0 : -parent.a }
-            } }
-        Item {
-            id: face; anchors.fill: parent
-            opacity: ic.faceOp * (ic.mode === "scan" ? 0.8 + 0.2 * ic.pulse : 1)
-            transform: [
-                Rotation { origin.x: ic.size / 2; origin.y: ic.size / 2; axis { x: 1; y: 0; z: 0 } angle: ic.nodA },
-                Rotation { origin.x: ic.size / 2; origin.y: ic.size / 2; axis { x: 0; y: 1; z: 0 } angle: ic.turnA } ]
-            Rectangle { x: ic.size * 0.36 - ic.lw / 2; y: ic.size * 0.36; width: ic.lw; height: ic.size * 0.10; radius: ic.lw / 2; color: ic.tint }
-            Rectangle { x: ic.size * 0.64 - ic.lw / 2; y: ic.size * 0.36; width: ic.lw; height: ic.size * 0.10; radius: ic.lw / 2; color: ic.tint }
-            Rectangle { x: ic.size * 0.50 - ic.lw / 2; y: ic.size * 0.38; width: ic.lw; height: ic.size * 0.19; radius: ic.lw / 2; color: ic.tint }
-            Rectangle { x: ic.size * 0.44; y: ic.size * 0.57; width: ic.size * 0.07; height: ic.lw; radius: ic.lw / 2; color: ic.tint }
-            Item { x: ic.size * 0.34; y: ic.size * 0.67; width: ic.size * 0.32; height: ic.size * 0.09; clip: true
-                Rectangle { y: -ic.size * 0.11; width: parent.width; height: ic.size * 0.20; radius: ic.size * 0.10; color: "transparent"; border.width: ic.lw; border.color: ic.tint } }
-        }
-        Item { anchors.centerIn: parent; width: ic.size * 0.5; height: ic.size * 0.5; opacity: ic.okP > 0 ? 1 : 0; scale: ic.okP
-            Rectangle { x: parent.width * 0.12; y: parent.height * 0.50; width: parent.width * 0.32; height: ic.lw * 1.2; radius: height / 2; color: "#30d158"; rotation: 45; transformOrigin: Item.Left }
-            Rectangle { x: parent.width * 0.33; y: parent.height * 0.70; width: parent.width * 0.62; height: ic.lw * 1.2; radius: height / 2; color: "#30d158"; rotation: -50; transformOrigin: Item.Left }
+        onModeChanged: play()
+        Component.onCompleted: if (mode !== "idle") play()
+
+        Item { width: ic.size; height: ic.size; x: ic.shake * ic.size
+            Repeater { model: 4
+                Shape { width: ic.size; height: ic.size; rotation: index * 90; visible: !ic.spinning; preferredRendererType: Shape.CurveRenderer
+                    ShapePath { strokeColor: ic.tint; strokeWidth: ic.lw; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                        startX: ic.mix(0.35, 0.5); startY: ic.mix(0.09, 0.08)
+                        PathLine { x: ic.mix(0.28, 0.4999); y: ic.mix(0.09, 0.08) }
+                        PathCubic { control1X: ic.mix(0.16, 0.268); control1Y: ic.mix(0.09, 0.08); control2X: ic.mix(0.09, 0.08); control2Y: ic.mix(0.16, 0.268); x: ic.mix(0.09, 0.08); y: ic.mix(0.28, 0.4999) }
+                        PathLine { x: ic.mix(0.09, 0.08); y: ic.mix(0.35, 0.5) } } } }
+            ShaderEffect { id: rings; anchors.centerIn: parent; width: ic.size * 1.3; height: width; visible: ic.spinning || warm; opacity: ic.spinning ? 1 : 0.004
+                property real t: Math.max(0, ic.spin); property bool warm: ic.mode === "scan" && !warmed; property bool warmed: false; property real shut: 0.02; property real side: width; property real rad: ic.size * 0.42; property real lw: ic.lw; property real blue: ic.blue
+                Timer { running: rings.warm; interval: 500; onTriggered: rings.warmed = true }
+                fragmentShader: "file:///usr/share/hyperos/lockscreen/facerings.frag.qsb" }
+            Item { width: ic.size; height: ic.size; opacity: ic.faceOp; visible: opacity > 0
+                Repeater { model: [0.335, 0.665]
+                    Rectangle { width: ic.lw; height: ic.size * (0.137 - 0.055 * ic.lid); radius: ic.lw / 2; color: ic.tint; antialiasing: true
+                        x: ic.size * (modelData + 0.055 * ic.yaw) - ic.lw / 2; y: ic.size * (0.334 + 0.030 * ic.lid) } }
+                Shape { width: ic.size; height: ic.size; x: ic.size * 0.095 * ic.yaw; preferredRendererType: Shape.CurveRenderer
+                    ShapePath { strokeColor: ic.tint; strokeWidth: ic.lw; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                        startX: ic.size * 0.515; startY: ic.size * 0.365; PathLine { relativeX: 0; relativeY: ic.size * 0.15 }
+                        PathQuad { x: ic.size * 0.455; y: ic.size * 0.57; controlX: ic.size * 0.515; controlY: ic.size * 0.57 } } }
+                Shape { width: ic.size; height: ic.size; x: ic.size * 0.04 * ic.yaw; preferredRendererType: Shape.CurveRenderer
+                    ShapePath { strokeColor: ic.tint; strokeWidth: ic.lw; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                        startX: ic.size * 0.345; startY: ic.size * 0.675; PathCubic { control1X: ic.size * 0.43; control1Y: ic.size * 0.76; control2X: ic.size * 0.57; control2Y: ic.size * 0.76; x: ic.size * 0.655; y: ic.size * 0.675 } } } }
+            Shape { id: tick; width: ic.size; height: ic.size; visible: ic.tickP > 0; preferredRendererType: Shape.CurveRenderer
+                readonly property real a: Math.min(1, ic.tickP / 0.36)
+                readonly property real b: Math.max(0.001, (ic.tickP - 0.36) / 0.64)
+                ShapePath { strokeColor: ic.tint; strokeWidth: ic.lw * 1.1; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                    startX: ic.size * 0.325; startY: ic.size * 0.515
+                    PathLine { x: ic.size * (0.325 + 0.125 * tick.a); y: ic.size * (0.515 + 0.125 * tick.a) }
+                    PathLine { x: ic.size * (0.325 + 0.125 * tick.a + 0.235 * tick.b); y: ic.size * (0.515 + 0.125 * tick.a - 0.265 * tick.b) } } }
         }
     }
 
@@ -317,7 +342,7 @@ Item {
         id: fidPill
         z: 50; scale: root.k; transformOrigin: Item.Top; color: "#000000"; border.width: 1; border.color: "#2effffff"
         property bool big: false; readonly property bool here: root.fidWant && !root.leaving
-        readonly property bool wide: root.fidText !== ""
+        readonly property bool wide: root.fidText !== ""; property real side: wide ? 1 : 0; Behavior on side { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
         width: big ? (wide ? 330 : 104) : 118; height: big ? (wide ? 84 : 104) : 34; radius: big ? (wide ? 42 : 32) : 17
         x: Math.round((root.width - width) / 2); y: here ? 14 : -210
         Behavior on y { NumberAnimation { duration: fidPill.here ? 360 : 300; easing.type: fidPill.here ? Easing.OutCubic : Easing.InCubic } }
@@ -326,14 +351,13 @@ Item {
         Behavior on radius { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
         onHereChanged: { if (here) grow.restart(); else { grow.stop(); big = false } }
         Timer { id: grow; interval: 190; onTriggered: fidPill.big = true }
-        Item { id: fidFace; width: 96; height: 96; anchors.verticalCenter: parent.verticalCenter; x: fidPill.wide ? 2 : (parent.width - width) / 2; Behavior on x { NumberAnimation { duration: 320; easing.type: Easing.OutCubic } } opacity: fidPill.big ? 1 : 0; scale: fidPill.big ? (fidPill.wide ? 0.66 : 0.86) : 0.4
+        Item { id: fidFace; width: 96; height: 96; anchors.verticalCenter: parent.verticalCenter; x: (parent.width - width) / 2 * (1 - fidPill.side) + 2 * fidPill.side; opacity: fidPill.big ? 1 : 0; scale: fidPill.big ? (fidPill.wide ? 0.66 : 0.86) : 0.4
             Behavior on opacity { NumberAnimation { duration: 200 } } Behavior on scale { NumberAnimation { duration: 420; easing.type: Easing.OutBack } }
-            FaceIcon { anchors.centerIn: parent; size: 84; mode: root.iconMode }
-            Rectangle { id: beam; width: 74; height: 2; radius: 1; x: 11; color: "#ffffff"; opacity: root.iconMode === "scan" ? 0.55 : 0; Behavior on opacity { NumberAnimation { duration: 200 } }
-                SequentialAnimation on y { loops: Animation.Infinite; running: root.iconMode === "scan" && fidPill.here; NumberAnimation { from: 18; to: 76; duration: 780; easing.type: Easing.InOutSine } NumberAnimation { from: 76; to: 18; duration: 780; easing.type: Easing.InOutSine } } } }
+            FaceIcon { anchors.centerIn: parent; size: 84; mode: root.iconMode } }
+        Item { anchors.fill: parent; anchors.rightMargin: 14; clip: true
         Text { visible: opacity > 0; opacity: root.fidText !== "" && fidPill.big ? 1 : 0; Behavior on opacity { NumberAnimation { duration: 200 } }
-            x: 92; anchors.verticalCenter: parent.verticalCenter; width: 218
-            text: root.fidText; color: root.fidState === "fail" ? "#ff6961" : "#ffffff"; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: "Inter"; font.weight: Font.DemiBold; font.pixelSize: 16 }
+            x: 92 + 60 * (1 - fidPill.side); anchors.verticalCenter: parent.verticalCenter; width: 218
+            text: root.fidText; color: root.fidState === "fail" ? "#ff6961" : "#ffffff"; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: "Inter"; font.weight: Font.DemiBold; font.pixelSize: 16 } }
     }
     onNoPassUiChanged: { if (noPassUi) loginBtn.forceActiveFocus(); else pw.forceActiveFocus() }
     MouseArea { anchors.fill: parent; z: -1; onClicked: { if (root.noPassUi) loginBtn.forceActiveFocus(); else pw.forceActiveFocus() } }

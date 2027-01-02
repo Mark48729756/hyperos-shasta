@@ -1,5 +1,5 @@
 """Окно записи лица FaceID: плашка медленно «падает» сверху по центру внутри камера, кольцо из 24
-секторов (как в HyperID: водите головой по кругу), сетка лица (3D-маска) и подсказки. Живость проверяется в процессе:
+секторов (как в HyperID: водите головой по кругу) и подсказки, на самом лице ничего не рисуется. Живость проверяется в процессе:
 моргание + объёмность (не плоская картинка). Только Qt/QML, всё тяжёлое в отдельном потоке."""
 import sys, os.path as _op; sys.path.append(_op.abspath(_op.join(_op.dirname(_op.abspath(__file__)), ".."))); from i18n import _T, install
 import sys, threading, time
@@ -57,10 +57,7 @@ class Backend(QObject):
                     P = eng.mesh_points(fr)
                     if P is None: d["hint"] = _T("Лицо не найдено: встаньте перед камерой")
                     else:
-                        n += 1; vec = eng.embed(fr) if n % 2 == 0 else None; en.feed(P, vec)
-                        dots = crop.copy()
-                        for i in range(0, len(P), 3): cv2.circle(dots, (int(P[i][0] - x0), int(P[i][1])), 1, (255, 240, 225), -1, cv2.LINE_AA)
-                        crop = cv2.addWeighted(dots, 0.55, crop, 0.45, 0); d.update(hint=en.hint, filled=list(en.filled), step=en.step)
+                        n += 1; vec = eng.embed(fr) if n % 2 == 0 else None; en.feed(P, vec); d.update(hint=en.hint, filled=list(en.filled), step=en.step)
                 bgra = cv2.cvtColor(crop, cv2.COLOR_BGR2BGRA); bgra = cv2.multiply(bgra, cv2.merge([mask] * 4), scale=1 / 255); bgra[:, :, 3] = mask      # premultiplied
                 d["img"] = QImage(bgra.data, side, side, side * 4, QImage.Format.Format_ARGB32_Premultiplied).copy()
                 self.upd.emit(d)

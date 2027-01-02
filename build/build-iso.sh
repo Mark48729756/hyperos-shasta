@@ -320,6 +320,7 @@ else
   echo "hook: Proton-GE пропущен (нет сети или GitHub недоступен)"
 fi
 chmod 755 /usr/local/bin/hyper-proton
+chmod -R go-w /usr/share/hyperos/proton 2>/dev/null || true
 update-desktop-database /usr/share/applications 2>/dev/null || true
 if ! grep -q 'hyper-proton.desktop' /etc/xdg/mimeapps.list 2>/dev/null; then
   { grep -q '^\[Default Applications\]' /etc/xdg/mimeapps.list 2>/dev/null || echo '[Default Applications]'; } >> /etc/xdg/mimeapps.list
@@ -408,7 +409,7 @@ python3 /usr/share/hyperos/updater/update-list.py / || { echo 'ОШИБКА: н�
 rm -f /etc/netplan/*.yaml.orig; for f in /etc/netplan/*.yaml; do [ "$f" = /etc/netplan/01-hyperos-nm.yaml ] || rm -f "$f"; done
 chmod 600 /etc/netplan/01-hyperos-nm.yaml /etc/NetworkManager/system-connections/*.nmconnection 2>/dev/null || true
 : > /etc/NetworkManager/conf.d/10-globally-managed-devices.conf
-chmod +x /usr/local/bin/* /usr/local/sbin/* || true
+chmod +x /usr/local/bin/* /usr/local/sbin/* /usr/lib/systemd/user-environment-generators/* || true
 /usr/local/bin/hyper-lockscreen-sync || true
 rm -f /etc/resolv.conf; ln -s ../run/systemd/resolve/stub-resolv.conf /etc/resolv.conf || true
 mkdir -p /etc/plymouth
@@ -431,6 +432,7 @@ for m in isofs udf crc-itu-t overlay loop squashfs sr_mod cdrom sd_mod sg ata_pi
   grep -qx "$m" /etc/initramfs-tools/modules 2>/dev/null || echo "$m" >> /etc/initramfs-tools/modules
 done
 rm -f /lib/modprobe.d/nvidia-graphics-drivers.conf /usr/lib/modprobe.d/nvidia-graphics-drivers.conf
+dpkg-divert --local --rename --divert /lib/modprobe.d/nvidia-graphics-drivers.off --add /lib/modprobe.d/nvidia-graphics-drivers.conf >/dev/null 2>&1 || true
 KVER=$(ls /boot/vmlinuz-* 2>/dev/null | sed 's|.*/vmlinuz-||' | grep -E '^[0-9]' | sort -V | tail -n1)
 if [ -z "$KVER" ] || [ ! -d "/lib/modules/$KVER/kernel" ]; then
   echo "ОШИБКА: в образе нет установленного ядра (boot: $(ls /boot/ 2>&1 | tr '\n' ' '); modules: $(ls /lib/modules 2>&1 | tr '\n' ' '))"; exit 1
